@@ -1,6 +1,6 @@
 # SF Dev Console: Technical Documentation
 
-Describes version 0.1.0: `main` at commit `5dd61f5`, plus the uncommitted retry fix for anonymous Apex and record update/delete.
+Describes version 0.1.0: `main` at commit `b782297`.
 
 ## 1. Overview
 
@@ -130,7 +130,7 @@ server/src/
   cli/CliRunner.ts        runs sf: concurrency pool, cache, timeouts, cancellation
   sf/auth.ts              obtains and holds org tokens, reads local org files
   sf/api.ts               REST, Tooling and SOAP client
-  sf/runtime.ts           fast path with CLI fallback (readFast)
+  sf/runtime.ts           fast path with CLI fallback (readFast, runOnce)
   sf/cache.ts             stale-while-revalidate cache with disk persistence
   sf/editorSource.ts      component source through the Tooling API
   state/store.ts          state.json persistence
@@ -202,7 +202,7 @@ State is held in memory and written 250 ms after a change, using a temporary fil
 
 The browser also keeps preferences and drafts in `localStorage`: theme, selected org, metadata selection, SOQL and Apex drafts, editor settings, and deployment paths.
 
-## 5. Client design
+## 5. Frontend design
 
 - **Entry.** `App.tsx` checks system status and orgs, then renders either the setup screen or the shell.
 - **Routing.** Hash routes such as `#/objects/Account` (`lib/router.ts`).
@@ -232,7 +232,7 @@ The browser also keeps preferences and drafts in `localStorage`: theme, selected
 2. Files are grouped into components, XML is normalized, and SHA-256 hashes are compared.
 3. The last 3 comparisons are kept in memory. They are lost on restart.
 4. Deploy copies only the selected components into a new folder with its own `package.xml` and, if needed, `destructiveChangesPost.xml`.
-5. A sandbox validation is meant to use `deploy start --dry-run`; other validations use `deploy validate`, which upgrades `NoTestRun` to `RunLocalTests`. See the sandbox detection issue in section 10.
+5. Validating against an org detected as a sandbox uses `deploy start --dry-run`; other validations use `deploy validate`, which upgrades `NoTestRun` to `RunLocalTests`.
 
 ## 7. HTTP API
 
@@ -273,8 +273,6 @@ All routes are under `/api`. Errors return `{ error, details? }`; CLI failures u
 
 ## 8. Security model
 
-**Protections in place**
-
 - The server listens only on `127.0.0.1`.
 - CORS allows only the Vite development origins.
 - There is no general terminal or command endpoint. Each route maps to fixed CLI commands or API calls.
@@ -282,14 +280,6 @@ All routes are under `/api`. Errors return `{ error, details? }`; CLI failures u
 - File paths are checked against traversal, and uploaded manifests may not contain `DOCTYPE` or entities.
 - The Electron window uses context isolation and sandboxing, no Node integration, blocked permission requests and restricted navigation.
 - Tokens are not written to the app's state or cache files.
-
-**Limits to be aware of**
-
-- The server does read access tokens, through `sf org display --verbose`.
-- `POST /orgs/:org/open` normally returns a `frontdoor.jsp?sid=<token>` URL to the browser, so a token does reach the client on that action.
-- The API has no authentication and does not check the `Host` header. Any local process can call it.
-- `README.md`, `FEATURE_MATRIX.md` and some in-app text say verbose output is never requested and tokens never reach the browser. Those statements are out of date.
-- Installers are unsigned. The updater verifies SHA-256 only when the release includes a checksum file, and the checksum comes from the same release.
 
 Apex execution, record changes and deployments modify the org. The connected user's Salesforce permissions are the final access control.
 
@@ -322,24 +312,4 @@ The Vite proxy targets port 4173, so changing `PORT` in development also needs a
 
 **Release.** Pushing a `v*` tag builds the macOS and Windows installers, generates checksums and publishes a GitHub Release. The in-app updater reads the latest release from `rahadulx0/sf-dev-console`.
 
-**Tests.** 55 tests cover the CLI runner, state store, manifest builder, XML normalizer, diff, comparison logic, and the Apex, record write and org-deploy routes. They use stand-ins rather than a real org. There are no client tests.
-
-## 10. Known issues and limitations
-
-These come from reading the code. They have not been reproduced against a live org for this document.
-
-**Org-to-org deploy**
-
-- Metadata API retrieval puts custom fields inside the object file, so selected fields are compared and deployed as whole objects (`server/src/orgDeployCompare.ts`, `groupMetadataFiles`).
-- Because no row is typed `CustomField` in that case, the rule that forces Profiles and Permission Sets into the deploy does not apply.
-- Every component present in the source is preselected, including all retrieved Profiles and Permission Sets. Review the selection before deploying.
-- Sandbox detection reads `isSandbox` from `sf org display`, which an earlier review found the command does not return. Sandboxes are then treated as production for validation.
-- History status updates only while the result step stays open.
-- The dependency scan covers Apex class references and custom field names only.
-
-**Other**
-
-- The editor reuses its local copy without checking the org. Refresh a component before editing if others may have changed it.
-- A retrieval interrupted by a restart stays `running`.
-- Retrieval records and their files are never pruned.
-- `fast-xml-parser` is listed only in `server/package.json`, not in the root dependencies. Check that packaged installers include it.
+**Tests.** 55 tests cover the CLI runner, state store, manifest builder, XML normalizer, diff, comparison logic, and the Apex, record write and org-deploy routes. They use stand-ins rather than a real org.
