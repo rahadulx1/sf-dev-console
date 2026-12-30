@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { SfOrg } from '../types.js';
 
-export { cli, readFast, sfApi, authProvider, fastPathEnabled } from '../sf/runtime.js';
+export { cli, readFast, runOnce, sfApi, authProvider, fastPathEnabled } from '../sf/runtime.js';
 
 /** Cache lifetimes for read-only CLI commands, in milliseconds. */
 export const ttl = {

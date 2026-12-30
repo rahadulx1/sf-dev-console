@@ -270,7 +270,9 @@ export class SfApi {
     }
 
     const text = await response.text();
-    if (response.status === 401 || text.includes('INVALID_SESSION_ID')) {
+    // Only a failed response can mean an expired session: a successful one carries the debug log,
+    // which may itself mention INVALID_SESSION_ID.
+    if (response.status === 401 || (!response.ok && text.includes('INVALID_SESSION_ID'))) {
       this.auth.expire(org);
       throw new SfApiError('Session expired', 401, 'INVALID_SESSION_ID', true);
     }
@@ -409,6 +411,14 @@ function toApiError(status: number, text: string): SfApiError {
   // 5xx and throttling may succeed elsewhere or later; a 4xx with an error code is the answer.
   const retryable = status >= 500 || status === 403 || status === 429 || !code;
   return new SfApiError(message || `Salesforce API returned ${status}`, status, code, retryable);
+}
+
+/**
+ * True only when a request certainly had no effect: there was no token to send it with, or the
+ * org rejected the session before doing anything. Required before replaying a non-repeatable call.
+ */
+export function neverExecuted(error: unknown): boolean {
+  return error instanceof FastPathUnavailable || (error instanceof SfApiError && error.status === 401);
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { cached } from '../sf/cache.js';
-import { cli, cliFieldValue, readFast, readSignal, safeId, safeOrg, safeType, sfApi, stale, ttl } from './shared.js';
+import { cli, cliFieldValue, readFast, readSignal, runOnce, safeId, safeOrg, safeType, sfApi, stale, ttl } from './shared.js';
 
 /** Salesforce returns `expr0` for an aggregate `count()`; `totalSize` carries it too. */
 const countOf = (result: any) => result?.totalSize ?? result?.records?.[0]?.expr0 ?? 0;
@@ -56,7 +56,8 @@ export async function dataRoutes(app: FastifyInstance) {
       const updateable = new Set((describe.fields || []).filter((f: any) => f.updateable).map((f: any) => f.name));
       for (const [field] of entries) if (!updateable.has(field)) throw new Error(`${field} is not updateable for this user`);
 
-      return await readFast(
+      // A write goes through `runOnce` so it is never submitted twice.
+      return await runOnce(
         async () => {
           // A REST PATCH answers 204 with no body; report the shape the CLI would have.
           await sfApi.updateRecord(org, sobject, recordId, Object.fromEntries(entries), { tooling });
@@ -92,7 +93,7 @@ export async function dataRoutes(app: FastifyInstance) {
        */
       for (const id of recordIds) {
         try {
-          await readFast(
+          await runOnce(
             () => sfApi.deleteRecord(org, sobject, id, { tooling }),
             () => {
               const args = ['data', 'delete', 'record', '--sobject', sobject, '--record-id', id, '--target-org', org];

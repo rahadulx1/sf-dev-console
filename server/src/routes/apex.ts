@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { cli, readFast, safeOrg, sfApi } from './shared.js';
+import { cli, runOnce, safeOrg, sfApi } from './shared.js';
 
 export async function apexRoutes(app: FastifyInstance) {
   app.post<{ Body: { org: string; code: string } }>('/api/apex/execute', async (req) => {
@@ -9,8 +9,10 @@ export async function apexRoutes(app: FastifyInstance) {
      * The SOAP Apex endpoint returns the compile result and the debug log together, which is
      * exactly what `sf apex run` reports — about 1.0s against 4.0s, on an action the user
      * triggers deliberately and waits on.
+     *
+     * Apex can change data, so this goes through `runOnce`: a script is never submitted twice.
      */
-    return await readFast(
+    return await runOnce(
       () => sfApi.executeAnonymous(org, req.body.code, { timeoutMs: 180_000 }),
       () => cli.execute(['apex', 'run', '--target-org', org], { stdin: req.body.code, timeoutMs: 180_000 }),
     );

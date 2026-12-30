@@ -1,6 +1,6 @@
 import { CliRunner } from '../cli/CliRunner.js';
 import { AuthProvider } from './auth.js';
-import { SfApi, shouldFallBack } from './api.js';
+import { neverExecuted, SfApi, SfApiError, shouldFallBack } from './api.js';
 
 /*
  * The shared Salesforce access layer.
@@ -48,6 +48,37 @@ export async function readFast<T>(direct: () => Promise<T>, viaCli: () => Promis
     if (!shouldFallBack(error)) throw error;
     stats.fallback++;
     return await viaCli();
+  }
+}
+
+/**
+ * The counterpart of `readFast` for calls that must not happen twice. The CLI takes over only
+ * when the direct call certainly did not execute. A lost connection or a timeout leaves that
+ * unknown, so it is reported to the user instead of replayed.
+ */
+export async function runOnce<T>(direct: () => Promise<T>, viaCli: () => Promise<T>): Promise<T> {
+  if (FAST_PATH_DISABLED) {
+    stats.cli++;
+    return await viaCli();
+  }
+  try {
+    const value = await direct();
+    stats.fast++;
+    return value;
+  } catch (error) {
+    if (neverExecuted(error)) {
+      stats.fallback++;
+      return await viaCli();
+    }
+    // A 4xx is the org refusing the request, so its own message is the answer. That includes the
+    // 403 and 429 throttling replies, which `shouldFallBack` would otherwise treat as no answer.
+    const refused = error instanceof SfApiError && error.status >= 400 && error.status < 500 && error.status !== 408;
+    if (refused || !shouldFallBack(error)) throw error;
+    const reason = error instanceof Error ? error.message : String(error);
+    throw Object.assign(
+      new Error(`No result came back (${reason}). The operation may have run, so it was not retried. Check the org before running it again.`),
+      { statusCode: 502 },
+    );
   }
 }
 
