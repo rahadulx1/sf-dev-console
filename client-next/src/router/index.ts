@@ -9,10 +9,10 @@ import { PAGES, type PageKey } from '@/modules/pages';
 const notPorted = () => import('@/modules/system/NotPortedPage.vue');
 
 const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
-  overview: notPorted,
+  overview: () => import('@/modules/overview/OverviewPage.vue'),
   metadata: notPorted,
   saved: notPorted,
-  history: notPorted,
+  history: () => import('@/modules/history/HistoryPage.vue'),
   objects: notPorted,
   query: notPorted,
   inspector: notPorted,
@@ -20,13 +20,13 @@ const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
   editor: notPorted,
   tests: notPorted,
   logs: notPorted,
-  org: notPorted,
-  limits: notPorted,
-  packages: notPorted,
+  org: () => import('@/modules/org/OrgPage.vue'),
+  limits: () => import('@/modules/limits/LimitsPage.vue'),
+  packages: () => import('@/modules/packages/PackagesPage.vue'),
   deploy: notPorted,
   orgDeploy: notPorted,
-  activities: notPorted,
-  capabilities: notPorted,
+  activities: () => import('@/modules/activities/ActivitiesPage.vue'),
+  capabilities: () => import('@/modules/capabilities/CapabilitiesPage.vue'),
 };
 
 const RELOAD_FLAG = 'sf-chunk-reloaded';

@@ -42,3 +42,12 @@ test('authorizing an org runs the CLI web login', async ({ page, app }) => {
   const [login] = await app.callsTo('org login web');
   expect(login.args).toEqual(expect.arrayContaining(['--instance-url', 'https://test.salesforce.com', '--alias', 'qa']));
 });
+
+test('opens Salesforce for the active org', async ({ page, app }) => {
+  // The CLI answers with a frontdoor URL; the test must not try to reach it.
+  await page.context().route('https://dev.example.invalid/**', (route) => route.fulfill({ body: 'opened' }));
+  await open(page, app);
+  const tab = page.waitForEvent('popup');
+  await page.getByRole('main').getByRole('button', { name: 'Open Salesforce' }).click();
+  await expect(await tab).toHaveURL(/dev\.example\.invalid\/secur\/frontdoor\.jsp/);
+});
