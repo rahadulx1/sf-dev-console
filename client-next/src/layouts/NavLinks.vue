@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, Search, X } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStored } from '@/composables/useStored';
 import { fuzzySearch } from '@/lib/fuzzy';
@@ -21,13 +21,46 @@ const groups = computed(() => {
   })).filter((group) => group.pages.length > 0);
 });
 const isOpen = (label: string) => !!query.value.trim() || expanded.value[label] !== false;
+
+// The group holding the current page is never left folded away.
+watch(
+  () => route.name,
+  (name) => {
+    const label = NAV_GROUPS.find((group) => group.pages.some((page) => page.key === name))?.label;
+    if (label && expanded.value[label] === false) expanded.value = { ...expanded.value, [label]: true };
+  },
+  { immediate: true },
+);
+
+const root = ref<HTMLDivElement>();
+const input = ref<HTMLInputElement>();
+
+// "/" jumps to the filter, unless it is being typed somewhere.
+function onSlash(event: KeyboardEvent) {
+  const target = event.target as HTMLElement;
+  if (event.key !== '/' || target.closest('input, textarea, select, [contenteditable="true"]')) return;
+  // The permanent sidebar is hidden on narrow windows, where the drawer's copy answers instead.
+  if (!input.value?.offsetParent) return;
+  event.preventDefault();
+  input.value.focus();
+}
+onMounted(() => window.addEventListener('keydown', onSlash));
+onUnmounted(() => window.removeEventListener('keydown', onSlash));
+
+function walk(event: KeyboardEvent) {
+  const links = [...(root.value?.querySelectorAll<HTMLElement>('.link-item') ?? [])].filter((link) => link.offsetParent);
+  const current = links.indexOf(document.activeElement as HTMLElement);
+  if (current < 0) return;
+  event.preventDefault();
+  links[(current + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+}
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col">
+  <div ref="root" class="flex min-h-0 flex-1 flex-col" @keydown.up="walk" @keydown.down="walk">
     <div class="search">
       <Search :size="15" aria-hidden="true" />
-      <input v-model="query" placeholder="Find a workspace…" aria-label="Filter navigation destinations" autocomplete="off" />
+      <input ref="input" v-model="query" placeholder="Find a workspace…" aria-label="Filter navigation destinations" autocomplete="off" />
       <button v-if="query" type="button" aria-label="Clear navigation filter" @click="query = ''"><X :size="14" /></button>
     </div>
     <nav aria-label="Workspaces" class="flex-1 overflow-y-auto px-2 pb-3">

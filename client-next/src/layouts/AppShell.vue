@@ -83,6 +83,7 @@ const idle = (next: () => void) => setTimeout(next, 300);
         <OrgSwitcher />
         <span class="mono hint hidden truncate md:block" :title="store.org?.username">{{ store.org?.username }}</span>
         <div class="ml-auto flex items-center gap-1">
+          <span class="badge badge-success hidden md:inline-flex" :title="`Connected as ${store.org?.username}`">{{ store.org?.connectedStatus || 'Connected' }}</span>
           <Button severity="secondary" text title="Open command palette" @click="palette = true">
             <Search :size="16" aria-hidden="true" /> Commands <kbd class="hint">Ctrl K</kbd>
           </Button>
