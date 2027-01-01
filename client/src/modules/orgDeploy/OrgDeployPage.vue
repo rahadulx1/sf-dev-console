@@ -7,7 +7,7 @@ import { useStored } from '@/composables/useStored';
 import { api } from '@/lib/api';
 import { orgIdOf, type CompareResult, type MemberRef, type OrgDeployRecord, type Selection, type TestLevel } from '@/lib/types';
 import { useOrgStore } from '@/stores/org';
-import { rowHolds, withMembers } from './additions';
+import { rowHolds, selectionsAdding } from './additions';
 import CompareReviewStep from './CompareReviewStep.vue';
 import DeploySettingsStep from './DeploySettingsStep.vue';
 import ExecuteResultStep from './ExecuteResultStep.vue';
@@ -106,19 +106,25 @@ const adding = ref(false);
 /** Deploys `refs` with the current selection: compares again with them in it, keeping the other ticks. */
 async function addMembers(refs: MemberRef[]) {
   const before = compare.value;
-  if (!before || adding.value || comparing.value) return;
+  if (!before || adding.value || comparing.value || executing.value) return;
   adding.value = true;
   try {
-    const wanted = withMembers(selections.value, refs);
+    const unticked = before.rows.filter((row) => row.sourceExists && !selected.value.has(row.key));
+    const wanted = selectionsAdding(selections.value, unticked, refs);
     const result = await api<CompareResult>('/org-deploy/compare', {
       method: 'POST',
       body: JSON.stringify({ sourceOrg: before.sourceOrg, targetOrg: before.targetOrg, selections: wanted }),
     });
     // The orgs or the comparison may have changed while this one was being retrieved.
-    if (compare.value !== before) return;
+    if (compare.value !== before || executing.value) return;
     const known = new Set(before.rows.map((row) => row.key));
+    // Adding a field brings the security files into the comparison. Deploying them changes far more
+    // than that field's security, so ticking them is left to the user.
+    const security = (type: string) => type === 'Profile' || type === 'PermissionSet';
     const ticks = result.rows.filter(
-      (row) => row.sourceExists && (selected.value.has(row.key) || !known.has(row.key) || refs.some((ref) => rowHolds(row, ref))),
+      (row) =>
+        row.sourceExists &&
+        (selected.value.has(row.key) || refs.some((ref) => rowHolds(row, ref)) || (!known.has(row.key) && !security(row.type))),
     );
     selections.value = wanted;
     compare.value = result;
@@ -217,6 +223,7 @@ function restart() {
     :preview="preview"
     :keys="[...selected]"
     :adding="adding"
+    :executing="executing"
     @add="addMembers"
     @preview="runPreview"
     @back="step = 'review'"

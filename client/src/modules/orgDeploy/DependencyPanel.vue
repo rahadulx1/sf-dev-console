@@ -8,13 +8,14 @@ import PanelCard from '@/components/PanelCard.vue';
 import { api, errorMessage } from '@/lib/api';
 import type { DependencyReport, DeploymentDependency, MemberRef } from '@/lib/types';
 
-const props = defineProps<{ compareId: string; targetOrg: string; keys: string[]; adding: boolean }>();
+const props = defineProps<{ compareId: string; targetOrg: string; keys: string[]; adding: boolean; executing: boolean }>();
 const emit = defineEmits<{ add: [refs: MemberRef[]] }>();
 const checking = defineModel<boolean>('checking', { required: true });
 
 const report = ref<DependencyReport>();
 const failure = ref('');
 const ticked = ref(new Set<string>());
+const skipped = ref(false);
 let request: AbortController | undefined;
 
 const keyOf = (item: MemberRef) => `${item.type} ${item.fullName}`;
@@ -27,6 +28,7 @@ async function check() {
   const mine = (request = new AbortController());
   report.value = undefined;
   failure.value = '';
+  skipped.value = false;
   checking.value = true;
   try {
     const answer = await api<DependencyReport>(`/org-deploy/${props.compareId}/dependencies`, {
@@ -53,6 +55,14 @@ onUnmounted(() => {
   checking.value = false;
 });
 
+/** Aborting the request also stops the commands the server started for it. */
+function skip() {
+  request?.abort();
+  request = undefined;
+  checking.value = false;
+  skipped.value = true;
+}
+
 function toggle(item: DeploymentDependency) {
   const next = new Set(ticked.value);
   if (!next.delete(keyOf(item))) next.add(keyOf(item));
@@ -63,10 +73,14 @@ function toggle(item: DeploymentDependency) {
 <template>
   <PanelCard title="Dependencies" description="What your selection needs that the destination lacks, or has in a different version.">
     <template #actions>
-      <Button severity="secondary" :disabled="checking || adding" @click="check">Check again</Button>
+      <Button v-if="checking" severity="secondary" @click="skip">Continue without checking</Button>
+      <Button v-else severity="secondary" :disabled="adding || executing" @click="check">Check again</Button>
     </template>
 
     <LoadingState v-if="checking" label="Checking dependencies…" />
+    <AppCallout v-else-if="skipped" tone="accent" :icon="TriangleAlert" title="Dependencies were not checked">
+      The destination may be missing something your selection needs.
+    </AppCallout>
     <AppCallout v-else-if="failure" tone="danger" :icon="TriangleAlert" title="The dependency check did not run">{{ failure }}</AppCallout>
     <template v-else-if="report">
       <AppCallout v-if="report.problem" tone="danger" :icon="TriangleAlert" title="The list below may be incomplete">{{ report.problem }}</AppCallout>
@@ -89,9 +103,9 @@ function toggle(item: DeploymentDependency) {
             <span class="badge" :class="item.status === 'missing' ? 'badge-danger' : 'badge-warning'">{{ item.status === 'missing' ? 'Missing' : 'Different' }}</span>
           </label>
         </div>
-        <p v-if="addsField" class="hint">Adding a custom field also deploys its field-level security from Profiles and Permission Sets.</p>
+        <p v-if="addsField" class="hint">Field-level security is not added. To deploy it, tick the Profiles and Permission Sets in Compare &amp; review; that also deploys their other settings.</p>
         <div>
-          <Button :loading="adding" :disabled="!chosen.length || adding" @click="emit('add', chosen)">
+          <Button :loading="adding" :disabled="!chosen.length || adding || executing" @click="emit('add', chosen)">
             <Plus :size="16" aria-hidden="true" /> Add and continue
           </Button>
         </div>

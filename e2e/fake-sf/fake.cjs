@@ -64,10 +64,13 @@ const LOGS = [
 
 const components = (type) =>
   ({
-    ApexClass: ['AccountService', 'NewHelper', `${org.only}Class`],
+    ApexClass: ['AccountService', 'NewHelper', `${org.only}Class`, ...(org.alias === 'dev' ? ['AccountHelper'] : [])],
     CustomObject: ['Account', `${org.only}__c`],
     LightningComponentBundle: [`${org.only}LightningComponentBundle`, 'accountCard'],
+    CustomField: ['Account.Tier__c'],
   })[type] || [`${org.only}${type}`];
+
+const IDS = { accountCard: '0Rb000000000001', 'Account.Tier__c': '00N000000000001' };
 
 function write(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -102,8 +105,9 @@ function retrieve() {
   if (asked('Account.Tier__c') && source) {
     write(path.join(out, 'unpackaged', 'objects', 'Account.object'), '<CustomObject><fields><fullName>Tier__c</fullName><type>Text</type></fields></CustomObject>\n');
   }
+  if (manifest.includes('<name>Profile</name>') && source) write(path.join(out, 'unpackaged', 'profiles', 'Admin.profile'), '<Profile><userPermissions><name>ApiEnabled</name></userPermissions></Profile>\n');
   write(path.join(out, 'unpackaged', 'package.xml'), '<Package/>\n');
-  return {};
+  return { status: 'Succeeded', success: true };
 }
 
 // `validationFails` makes the report name a class the destination does not have.
@@ -141,15 +145,19 @@ const handlers = {
   'data query': () => {
     const query = String(flags.query || '');
     if (/FROM MetadataComponentDependency/.test(query)) {
+      // Salesforce does not allow this object to be filtered by component name.
+      if (/MetadataComponentName\s*(IN|=)/.test(query)) {
+        process.stdout.write(JSON.stringify({ status: 1, message: 'field MetadataComponentName can not be filtered' }));
+        process.exit(1);
+      }
       if (control().dependencyQueryFails) {
         process.stdout.write(JSON.stringify({ status: 1, message: 'sObject type MetadataComponentDependency is not supported' }));
         process.exit(1);
       }
-      if (!query.includes("'accountCard'")) return { records: [] };
+      if (!query.includes("'0Rb000000000001'")) return { records: [] };
       const needs = (id, type, name) => ({ MetadataComponentId: '0Rb000000000001', MetadataComponentType: 'LightningComponentBundle', MetadataComponentName: 'accountCard', RefMetadataComponentId: id, RefMetadataComponentType: type, RefMetadataComponentName: name, RefMetadataComponentNamespace: null });
       return { records: [needs('01p000000000009', 'ApexClass', 'AccountHelper'), needs('00N000000000001', 'CustomField', 'Tier')] };
     }
-    if (/FROM CustomField/.test(query)) return { records: [{ Id: '00N000000000001', DeveloperName: 'Tier', NamespacePrefix: null, TableEnumOrId: 'Account' }] };
     if (/count\(\)/i.test(query)) return { totalSize: 7, records: [] };
     if (/FROM Flow\b/i.test(query)) {
       return { records: [{ Id: '301000000000001', Definition: { DeveloperName: 'Welcome_Flow' }, MasterLabel: 'Welcome Flow', VersionNumber: 3, Status: 'Active', ProcessType: 'AutoLaunchedFlow', LastModifiedDate: '2026-05-01T00:00:00.000Z' }] };
@@ -166,12 +174,13 @@ const handlers = {
   'org list metadata-types': () => ({
     metadataObjects: [
       { xmlName: 'ApexClass', directoryName: 'classes', suffix: 'cls' },
-      { xmlName: 'CustomObject', directoryName: 'objects', suffix: 'object' },
+      { xmlName: 'CustomObject', directoryName: 'objects', suffix: 'object', childXmlNames: ['CustomField', 'ValidationRule'] },
       { xmlName: 'LightningComponentBundle', directoryName: 'lwc' },
       { xmlName: 'Profile', directoryName: 'profiles', suffix: 'profile' },
     ],
   }),
-  'org list metadata': () => components(flags['metadata-type']).map((fullName) => ({ fullName, type: flags['metadata-type'] })),
+  'org list metadata': () =>
+    components(flags['metadata-type']).map((fullName) => ({ fullName, type: flags['metadata-type'], id: IDS[fullName] || `id_${fullName}` })),
   'project retrieve preview': () => ({ toRetrieve: [], conflicts: [] }),
   'project retrieve start': retrieve,
   'project deploy preview': () => ({ toDeploy: [{ fullName: 'AccountService', type: 'ApexClass' }] }),

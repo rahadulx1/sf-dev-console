@@ -38,22 +38,31 @@ async function listFiles(root: string): Promise<string[]> {
     .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
 }
 
+async function fileNamed(root: string, files: string[], wanted: string) {
+  const file = files.find((candidate) => stripUnpackagedWrapper(candidate.split('/')).join('/') === wanted);
+  return file && (await readFile(path.join(root, file), 'utf8'));
+}
+
+const blocks = (xml: string, tag: string) => [...xml.matchAll(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, 'g'))].map((match) => match[0]);
+const nameOf = (block: string) => /<fullName>([^<]*)<\/fullName>/.exec(block)?.[1];
+
+/** The XML of one member that lives inside another component's file, as retrieved. */
+export async function memberBlock(root: string, ref: MemberRef): Promise<string | undefined> {
+  const contained = CONTAINED[ref.type];
+  if (!contained) return undefined;
+  const xml = await fileNamed(root, await listFiles(root), contained.file(ref.fullName));
+  const name = contained.name(ref.fullName);
+  return xml === undefined ? undefined : blocks(xml, contained.tag).find((block) => nameOf(block) === name);
+}
+
 /** Normalized content of one member in a retrieved metadata-format folder, or undefined if absent. */
 export async function memberContent(root: string, ref: MemberRef, typeDirMap: Record<string, string>): Promise<string | undefined> {
-  const files = await listFiles(root);
-  const contained = CONTAINED[ref.type];
-  if (contained) {
-    const wanted = contained.file(ref.fullName);
-    const file = files.find((candidate) => stripUnpackagedWrapper(candidate.split('/')).join('/') === wanted);
-    if (!file) return undefined;
-    const xml = await readFile(path.join(root, file), 'utf8');
-    const name = contained.name(ref.fullName);
-    for (const [block] of xml.matchAll(new RegExp(`<${contained.tag}>[\\s\\S]*?</${contained.tag}>`, 'g'))) {
-      if (/<fullName>([^<]*)<\/fullName>/.exec(block)?.[1] === name) return String(normalizeMetadataContent('member.xml', Buffer.from(block)));
-    }
-    return undefined;
+  if (CONTAINED[ref.type]) {
+    const block = await memberBlock(root, ref);
+    return block === undefined ? undefined : String(normalizeMetadataContent('member.xml', Buffer.from(block)));
   }
 
+  const files = await listFiles(root);
   const group = groupMetadataFiles(files, typeDirMap).find((candidate) => candidate.type === ref.type && candidate.fullName === ref.fullName);
   if (!group) return undefined;
   let content = '';
@@ -62,6 +71,28 @@ export async function memberContent(root: string, ref: MemberRef, typeDirMap: Re
     content += `${name}\n${String(normalizeMetadataContent(file, await readFile(path.join(root, file))))}\n`;
   }
   return content;
+}
+
+/** The custom fields and validation rules inside an object's file: each has dependencies of its own. */
+export async function childMembers(root: string, object: string): Promise<MemberRef[]> {
+  const xml = await fileNamed(root, await listFiles(root), `objects/${object}.object`);
+  if (xml === undefined) return [];
+  return ['CustomField', 'ValidationRule'].flatMap((type) =>
+    blocks(xml, CONTAINED[type].tag)
+      .map(nameOf)
+      // Standard fields can be listed too, and cannot be deployed on their own.
+      .filter((name): name is string => !!name && (type !== 'CustomField' || name.endsWith('__c')))
+      .map((name) => ({ type, fullName: `${object}.${name}` })),
+  );
+}
+
+/** What a field definition points at. The dependency index leaves both of these out. */
+export function fieldReferences(xml: string): MemberRef[] {
+  const values = (tag: string) => [...xml.matchAll(new RegExp(`<${tag}>([^<]+)</${tag}>`, 'g'))].map((match) => match[1]);
+  return [
+    ...values('referenceTo').filter((name) => /__(c|mdt|e)$/.test(name)).map((fullName) => ({ type: 'CustomObject', fullName })),
+    ...values('valueSetName').map((fullName) => ({ type: 'GlobalValueSet', fullName })),
+  ];
 }
 
 /**

@@ -30,7 +30,7 @@ A local, professional web interface for Salesforce CLI workflows. The Salesforce
 
 ## Dependencies in org-to-org deployments
 
-In **Org-to-org deploy**, the Settings step lists what your selection needs that the destination lacks or has in a different version, including what those items need in turn. Missing items start ticked; different ones do not, because deploying them overwrites the destination. **Add and continue** puts the ticked items in the same deployment. A failed validation that names a missing component offers to add it.
+In **Org-to-org deploy**, the Settings step lists what your selection needs that the destination lacks or has in a different version, including what those items need in turn. Missing items start ticked; different ones do not, because deploying them overwrites the destination. **Add and continue** puts the ticked items in the same deployment. Field-level security for an added field is not included: tick the Profiles and Permission Sets in the review step if you want it, knowing that deploys their other settings too. A slow check can be skipped. A failed validation that names a missing component offers to add it.
 
 The list comes from Salesforce's `MetadataComponentDependency` (a beta Tooling API object) and a scan of the source for Apex imports. It is not guaranteed complete: Salesforce does not record every kind of reference, returns at most 2,000 rows per query and leaves out reports. Apex test classes are not chosen for you.
 

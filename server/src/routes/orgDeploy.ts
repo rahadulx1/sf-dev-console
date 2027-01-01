@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { buildManifest } from '../manifest.js';
 import { diffLines } from '../diff.js';
 import { findReferences, refKey, type Found, type MemberRef, type Unavailable } from '../dependencies/graph.js';
-import { memberContent, rowMembers } from '../dependencies/members.js';
+import { CONTAINED, childMembers, fieldReferences, memberBlock, memberContent, rowMembers } from '../dependencies/members.js';
 import {
   buildDeployArgs,
   buildDeployScope,
@@ -19,6 +19,7 @@ import {
   safeTestLevel,
   safeTests,
   scanDependencies,
+  stripUnpackagedWrapper,
   type ComparisonRow,
   type ComponentGroup,
   type ComponentGroupText,
@@ -27,7 +28,7 @@ import {
 import { getState, updateState, workspace } from '../state/store.js';
 import type { CliRunner } from '../cli/CliRunner.js';
 import type { OrgDeployRecord, Selection } from '../types.js';
-import { cli as sharedCli, safeOrg, safeType, safeUuid, ttl } from './shared.js';
+import { cli as sharedCli, readSignal, safeOrg, safeType, safeUuid, ttl } from './shared.js';
 
 interface StoredComparison {
   id: string;
@@ -135,6 +136,7 @@ async function compareCandidates(
   comparison: StoredComparison,
   candidates: Found[],
   typeDirMap: Record<string, string>,
+  signal: AbortSignal,
 ) {
   const dir = path.join(comparison.baseDir, `dependencies-${randomUUID()}`);
   const manifestPath = path.join(dir, 'package.xml');
@@ -147,13 +149,16 @@ async function compareCandidates(
   try {
     for (const [org, side] of [[comparison.sourceOrg, 'source'], [comparison.targetOrg, 'target']]) {
       try {
-        await cli.execute(buildRetrieveArgs(manifestPath, org, path.join(dir, side)), { cwd: workspace, timeoutMs: 10 * 60_000 });
+        const result = await cli.execute(buildRetrieveArgs(manifestPath, org, path.join(dir, side)), { cwd: workspace, timeoutMs: 10 * 60_000, signal });
+        // Under --json the CLI reports a failed retrieval as an ordinary result with nothing in it.
+        if (result?.success !== true && result?.status !== 'Succeeded') throw new Error(result?.errorMessage || `the retrieval ${result?.status || 'failed'}`);
       } catch (error) {
         throw new Error(`Could not read ${org}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     const dependencies: (Found & { status: 'missing' | 'different' })[] = [];
     const unresolved: Unavailable[] = [];
+    const referenced: Found[] = [];
     for (const candidate of candidates) {
       const source = await memberContent(path.join(dir, 'source'), candidate, typeDirMap);
       if (source === undefined) {
@@ -161,22 +166,45 @@ async function compareCandidates(
         continue;
       }
       const target = await memberContent(path.join(dir, 'target'), candidate, typeDirMap);
-      if (target !== source) dependencies.push({ ...candidate, status: target === undefined ? 'missing' : 'different' });
+      if (target === source) continue;
+      dependencies.push({ ...candidate, status: target === undefined ? 'missing' : 'different' });
+      if (candidate.type !== 'CustomField') continue;
+      const xml = (await memberBlock(path.join(dir, 'source'), candidate)) ?? '';
+      referenced.push(...fieldReferences(xml).map((ref) => ({ ...ref, neededBy: [refKey(candidate)] })));
     }
-    return { dependencies, unresolved };
+    return { dependencies, unresolved, referenced };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
 
-async function checkDependencies(cli: Pick<CliRunner, 'execute'>, comparison: StoredComparison, keys: string[]) {
+const names = (refs: MemberRef[]) => refs.map((ref) => `${ref.type} ${ref.fullName}`).join(', ');
+
+async function checkDependencies(cli: Pick<CliRunner, 'execute'>, comparison: StoredComparison, keys: string[], signal: AbortSignal) {
   const ticked = comparison.rows.filter(
     (row) =>
       row.sourceExists && keys.includes(row.key) &&
       // Security files are added for field-level security; what they mention is not a dependency.
       row.type !== 'Profile' && row.type !== 'PermissionSet' && !row.type.startsWith('Unknown'),
   );
-  const roots = ticked.flatMap((row) => rowMembers(row, comparison.selections));
+  const roots: MemberRef[] = [];
+  /** Files deployed in full, so everything inside them is already part of the deployment. */
+  const wholeFiles = new Set<string>();
+  /** What the ticked fields point at, with who points. */
+  const references: Found[] = [];
+  const pointsAt = async (field: MemberRef) => {
+    const xml = (await memberBlock(comparison.sourceDir, field)) ?? '';
+    references.push(...fieldReferences(xml).map((ref) => ({ ...ref, neededBy: [refKey(field)] })));
+  };
+  for (const row of ticked) {
+    const members = rowMembers(row, comparison.selections);
+    if (members.length === 1 && members[0].type === row.type && members[0].fullName === row.fullName) {
+      for (const file of row.files) wholeFiles.add(stripUnpackagedWrapper(file.split('/')).join('/'));
+      if (row.type === 'CustomObject') members.push(...(await childMembers(comparison.sourceDir, row.fullName)));
+    }
+    roots.push(...members);
+    for (const member of members) if (member.type === 'CustomField') await pointsAt(member);
+  }
   const deployed = new Set(roots.map(refKey));
   const problems: string[] = [];
 
@@ -184,33 +212,58 @@ async function checkDependencies(cli: Pick<CliRunner, 'execute'>, comparison: St
   let unavailable: Unavailable[] = [];
   let truncated = false;
   try {
-    ({ found, unavailable, truncated } = await findReferences(cli, comparison.sourceOrg, roots));
+    const walked = await findReferences(cli, comparison.sourceOrg, roots, { signal });
+    ({ found, unavailable, truncated } = walked);
+    // A standard object has no id and no dependencies of its own; its fields are looked up separately.
+    const unchecked = walked.unchecked.filter((ref) => ref.type !== 'CustomObject' || ref.fullName.includes('__'));
+    if (unchecked.length) problems.push(`The dependencies of ${names(unchecked)} could not be looked up.`);
   } catch (error) {
     problems.push(`The dependency check did not run: ${error instanceof Error ? error.message : String(error)}`);
   }
 
   // The source scan still finds the common cases when the index cannot, or misses them.
-  const merged = new Map(found.map((item) => [refKey(item), item]));
+  const merged = new Map<string, Found>();
+  const merge = (item: Found) => {
+    const entry = merged.get(refKey(item));
+    if (!entry) return void merged.set(refKey(item), { ...item, neededBy: [...item.neededBy] });
+    for (const by of item.neededBy) if (!entry.neededBy.includes(by)) entry.neededBy.push(by);
+  };
+  found.forEach(merge);
+  references.forEach(merge);
   for (const dependency of scanDependencies(await readGroupsText(ticked, comparison.sourceDir), new Set(), null, null)) {
-    const ref: MemberRef = { type: dependency.relatedType, fullName: dependency.relatedName };
-    if (ref.type === 'CustomField' && !ref.fullName.includes('.')) continue;
+    if (dependency.relatedType === 'CustomField' && !dependency.relatedName.includes('.')) continue;
     const from = ticked.find((row) => row.key === dependency.from)!;
-    const entry = merged.get(refKey(ref)) ?? { ...ref, neededBy: [] };
-    if (!entry.neededBy.includes(refKey(from))) entry.neededBy.push(refKey(from));
-    merged.set(refKey(ref), entry);
+    merge({ type: dependency.relatedType, fullName: dependency.relatedName, neededBy: [refKey(from)] });
   }
-  const candidates = [...merged.values()].filter((item) => !deployed.has(refKey(item)));
 
-  let dependencies: (Found & { status: 'missing' | 'different' })[] = [];
-  if (candidates.length) {
-    try {
-      const compared = await compareCandidates(cli, comparison, candidates, await loadTypeDirMap(cli, comparison.sourceOrg));
-      dependencies = compared.dependencies.sort((a, b) => a.type.localeCompare(b.type) || a.fullName.localeCompare(b.fullName));
+  const alreadyDeployed = async (ref: MemberRef) => {
+    if (deployed.has(refKey(ref))) return true;
+    const file = CONTAINED[ref.type]?.file(ref.fullName);
+    return !!file && wholeFiles.has(file) && (await memberBlock(comparison.sourceDir, ref)) !== undefined;
+  };
+
+  const dependencies: (Found & { status: 'missing' | 'different' })[] = [];
+  const seen = new Set<string>();
+  try {
+    let queue = [...merged.values()];
+    while (queue.length) {
+      const candidates: Found[] = [];
+      for (const item of queue) {
+        if (seen.has(refKey(item))) continue;
+        seen.add(refKey(item));
+        if (!(await alreadyDeployed(item))) candidates.push(item);
+      }
+      if (!candidates.length) break;
+      const compared = await compareCandidates(cli, comparison, candidates, await loadTypeDirMap(cli, comparison.sourceOrg), signal);
+      dependencies.push(...compared.dependencies);
       unavailable = [...unavailable, ...compared.unresolved];
-    } catch (error) {
-      problems.push(error instanceof Error ? error.message : String(error));
+      // A field that has to come along may itself point at something that has to.
+      queue = compared.referenced;
     }
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
   }
+  dependencies.sort((a, b) => a.type.localeCompare(b.type) || a.fullName.localeCompare(b.fullName));
 
   return { checked: !problems.length, problem: problems.join(' ') || undefined, truncated, dependencies, unavailable };
 }
@@ -292,10 +345,11 @@ export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?
     return { key: row.key, type: row.type, fullName: row.fullName, targetAvailable: comparison.targetAvailable, files };
   });
 
-  app.post<{ Params: { id: string }; Body: { keys: unknown } }>('/api/org-deploy/:id/dependencies', async (req) => {
+  app.post<{ Params: { id: string }; Body: { keys: unknown } }>('/api/org-deploy/:id/dependencies', async (req, reply) => {
     const comparison = comparisons.get(safeUuid(req.params.id));
     if (!comparison) throw new Error('This comparison has expired. Run Compare again.');
-    return checkDependencies(cli, comparison, Array.isArray(req.body.keys) ? req.body.keys : []);
+    const keys = Array.isArray(req.body.keys) ? req.body.keys : [];
+    return checkDependencies(cli, comparison, keys, readSignal(req, reply));
   });
 
   app.post<{ Body: { id: string; keys: string[]; destructiveKeys?: string[]; targetOrg: string } }>(

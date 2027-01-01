@@ -25,55 +25,82 @@ const ORGS: Record<string, Record<string, string>> = {
   target: { ...cls('Changed', 'old'), ...cls('Same', 's') },
 };
 
-const edge = (name: string) => ({
-  MetadataComponentId: 'lwc1',
-  MetadataComponentType: 'LightningComponentBundle',
-  MetadataComponentName: 'card',
-  RefMetadataComponentId: `id-${name}`,
-  RefMetadataComponentType: 'ApexClass',
-  RefMetadataComponentName: name,
+const edge = (from: string, to: string, type = 'ApexClass') => ({
+  MetadataComponentId: `id_${from}`,
+  RefMetadataComponentId: `id_${to}`,
+  RefMetadataComponentType: type,
+  RefMetadataComponentName: to,
   RefMetadataComponentNamespace: null,
 });
 
-function fakeCli(failing: { query?: boolean; targetAfterCompare?: boolean } = {}) {
+interface Scenario {
+  query?: boolean;
+  /** The destination retrieval after Compare throws, or finishes `Failed` without throwing. */
+  targetAfterCompare?: 'throws' | 'fails';
+  /** Files the source org has on top of the usual ones. */
+  files?: Record<string, string>;
+  listed?: Record<string, string[]>;
+  edges?: ReturnType<typeof edge>[];
+}
+
+const LISTED: Record<string, string[]> = { LightningComponentBundle: ['card'], ApexClass: ['Missing', 'Changed', 'Same', 'Scanned'] };
+
+function fakeCli(scenario: Scenario = {}) {
   let targetRetrievals = 0;
+  const listed = { ...LISTED, ...scenario.listed };
   return {
     async execute(args: string[]) {
       const value = (flag: string) => args[args.indexOf(flag) + 1];
-      if (args.includes('metadata-types')) {
-        return { metadataObjects: [{ xmlName: 'ApexClass', directoryName: 'classes' }, { xmlName: 'LightningComponentBundle', directoryName: 'lwc' }] };
+      if (args[2] === 'metadata-types') {
+        return {
+          metadataObjects: [
+            { xmlName: 'ApexClass', directoryName: 'classes' },
+            { xmlName: 'LightningComponentBundle', directoryName: 'lwc' },
+            { xmlName: 'CustomObject', directoryName: 'objects', childXmlNames: ['CustomField', 'ValidationRule'] },
+            { xmlName: 'GlobalValueSet', directoryName: 'globalValueSets' },
+          ],
+        };
       }
+      if (args[2] === 'metadata') return (listed[value('--metadata-type')] ?? []).map((fullName) => ({ fullName, id: `id_${fullName}` }));
       if (args[1] === 'query') {
-        if (failing.query) throw new Error('sObject type MetadataComponentDependency is not supported');
-        return { records: /MetadataComponentName IN/.test(value('--query')) ? [edge('Missing'), edge('Changed'), edge('Same')] : [] };
+        if (scenario.query) throw new Error('sObject type MetadataComponentDependency is not supported');
+        const edges = scenario.edges ?? [edge('card', 'Missing'), edge('card', 'Changed'), edge('card', 'Same')];
+        return { records: edges.filter((item) => value('--query').includes(`'${item.MetadataComponentId}'`)) };
       }
       if (args[1] === 'retrieve') {
         const org = value('--target-org');
-        if (org === 'target' && ++targetRetrievals > 1 && failing.targetAfterCompare) throw new Error('session expired');
-        const files = ORGS[org];
+        if (org === 'target' && ++targetRetrievals > 1 && scenario.targetAfterCompare) {
+          if (scenario.targetAfterCompare === 'throws') throw new Error('session expired');
+          return { status: 'Failed', success: false, errorMessage: 'LIMIT_EXCEEDED' };
+        }
+        const files = org === 'source' ? { ...ORGS.source, ...scenario.files } : ORGS.target;
         for (const [file, content] of Object.entries(files)) {
           const to = path.join(value('--target-metadata-dir'), 'unpackaged', file);
           await mkdir(path.dirname(to), { recursive: true });
           await writeFile(to, content);
         }
-        return {};
+        return { status: 'Succeeded', success: true };
       }
       return {};
     },
   };
 }
 
-async function check(failing: Parameters<typeof fakeCli>[0] = {}) {
+async function check(
+  scenario: Scenario = {},
+  selections = [{ type: 'LightningComponentBundle', members: ['card'] }],
+  keys = ['lwc/card'],
+) {
   const app = Fastify();
   app.setErrorHandler((error: Error, _req, reply) => reply.status(400).send({ error: error.message }));
-  await app.register(orgDeployRoutes, { cliOverride: fakeCli(failing) });
+  await app.register(orgDeployRoutes, { cliOverride: fakeCli(scenario) });
   const compare = await app.inject({
     method: 'POST',
     url: '/api/org-deploy/compare',
-    payload: { sourceOrg: 'source', targetOrg: 'target', selections: [{ type: 'LightningComponentBundle', members: ['card'] }] },
+    payload: { sourceOrg: 'source', targetOrg: 'target', selections },
   });
   const { id } = compare.json();
-  const response = await app.inject({ method: 'POST', url: `/api/org-deploy/${id}/dependencies`, payload: { keys: ['lwc/card'] } });
+  const response = await app.inject({ method: 'POST', url: `/api/org-deploy/${id}/dependencies`, payload: { keys } });
   return response.json();
 }
 
@@ -100,7 +127,7 @@ test('says the check did not run and keeps scanned classes when the query fails'
 });
 
 test('claims nothing when the destination cannot be read', async () => {
-  const body = await check({ targetAfterCompare: true });
+  const body = await check({ targetAfterCompare: 'throws' });
   assert.equal(body.checked, false);
   assert.match(body.problem, /Could not read target/);
   assert.deepEqual(body.dependencies, []);
@@ -113,4 +140,60 @@ test('rejects an unknown comparison', async () => {
   const response = await app.inject({ method: 'POST', url: '/api/org-deploy/00000000-0000-4000-8000-000000000000/dependencies', payload: { keys: [] } });
   assert.equal(response.statusCode, 400);
   assert.match(response.json().error, /expired/);
+});
+
+test('claims nothing when the destination retrieval finishes as failed', async () => {
+  const body = await check({ targetAfterCompare: 'fails' });
+  assert.equal(body.checked, false);
+  assert.match(body.problem, /Could not read target.*LIMIT_EXCEEDED/);
+  assert.deepEqual(body.dependencies, []);
+});
+
+const field = (name: string, extra = '') => `<fields><fullName>${name}</fullName>${extra}</fields>`;
+const object = (...fields: string[]) => `<CustomObject>${fields.join('')}</CustomObject>`;
+const invoice = { CustomObject: ['Invoice__c'], CustomField: ['Invoice__c.Total__c'] };
+
+test('does not list a field of an object that is being deployed whole', async () => {
+  const body = await check(
+    {
+      files: { ...cls('Svc', ''), 'objects/Invoice__c.object': object(field('Total__c')) },
+      listed: { ...invoice, ApexClass: ['Svc'] },
+      edges: [edge('Svc', 'Invoice__c', 'CustomObject'), edge('Svc', 'Invoice__c.Total__c', 'CustomField')],
+    },
+    [{ type: 'ApexClass', members: ['Svc'] }, { type: 'CustomObject', members: ['Invoice__c'] }],
+    ['classes/Svc', 'objects/Invoice__c.object'],
+  );
+  assert.equal(body.checked, true);
+  assert.deepEqual(body.dependencies, []);
+});
+
+test('checks the fields of a selected object, including lookup targets and value sets', async () => {
+  const body = await check(
+    {
+      files: {
+        'objects/Invoice__c.object': object(
+          field('Total__c'),
+          field('Vendor__c', '<referenceTo>Vendor__c</referenceTo>'),
+          field('Tier__c', '<valueSet><valueSetName>Tiers</valueSetName></valueSet>'),
+        ),
+        'objects/Vendor__c.object': object(),
+        'globalValueSets/Tiers.globalValueSet': '<GlobalValueSet/>',
+        ...cls('Formula', ''),
+      },
+      listed: { ...invoice, CustomField: ['Invoice__c.Total__c'] },
+      edges: [edge('Invoice__c.Total__c', 'Formula')],
+    },
+    [{ type: 'CustomObject', members: ['Invoice__c'] }],
+    ['objects/Invoice__c.object'],
+  );
+  assert.deepEqual(
+    body.dependencies.map((item: any) => `${item.type} ${item.fullName}`),
+    ['ApexClass Formula', 'CustomObject Vendor__c', 'GlobalValueSet Tiers'],
+  );
+});
+
+test('says which selected components it could not look up', async () => {
+  const body = await check({ listed: { LightningComponentBundle: [] } });
+  assert.equal(body.checked, false);
+  assert.match(body.problem, /card/);
 });

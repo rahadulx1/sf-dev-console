@@ -19,6 +19,7 @@ defineProps<{
   preview: unknown;
   keys: string[];
   adding: boolean;
+  executing: boolean;
 }>();
 defineEmits<{ preview: []; back: []; execute: []; add: [refs: MemberRef[]] }>();
 // Nothing is submitted before the list of what it depends on has been seen.
@@ -58,7 +59,7 @@ const TEST_LEVELS = [
     <pre v-if="preview" class="code-block">{{ JSON.stringify(preview, null, 2) }}</pre>
   </PanelCard>
 
-  <DependencyPanel v-model:checking="checking" :compare-id="compare.id" :target-org="compare.targetOrg" :keys="keys" :adding="adding" @add="(refs) => $emit('add', refs)" />
+  <DependencyPanel v-model:checking="checking" :compare-id="compare.id" :target-org="compare.targetOrg" :keys="keys" :adding="adding" :executing="executing" @add="(refs) => $emit('add', refs)" />
 
   <PanelCard title="Mode" description="Validation never commits anything to the target org. Deployment does.">
     <div class="flex flex-wrap gap-2">

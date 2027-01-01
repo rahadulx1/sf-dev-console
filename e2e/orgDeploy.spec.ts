@@ -201,3 +201,33 @@ test('a failed validation offers the component it names', async ({ page, app }) 
   // Adding is all it does: submitting again is the user's decision.
   expect(await deploys(app)).toHaveLength(1);
 });
+
+test('adding a field leaves profiles for the user to tick', async ({ page, app }) => {
+  await compareCard(page, app);
+  await toSettings(page);
+  await page.getByRole('button', { name: 'Add and continue' }).click();
+  await expect(page.getByText('Added to the deployment')).toBeVisible();
+  await page.getByRole('button', { name: 'Run preview' }).click();
+  await expect(page.locator('pre')).toContainText('<members>Account.Tier__c</members>');
+  await expect(page.locator('pre')).not.toContainText('Profile');
+  await page.getByRole('button', { name: 'Back to review' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Select Admin' })).not.toBeChecked();
+});
+
+test('nothing can be added while a validation is being submitted', async ({ page, app }) => {
+  await writeFile(path.join(app.home, 'control.json'), '{"delay":{"project deploy validate":2500}}');
+  await compareCard(page, app);
+  await toSettings(page);
+  await expect(page.getByRole('button', { name: 'Add and continue' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Run validation' }).click();
+  await expect(page.getByRole('button', { name: 'Add and continue' })).toBeDisabled();
+});
+
+test('a slow dependency check can be skipped', async ({ page, app }) => {
+  await writeFile(path.join(app.home, 'control.json'), '{"delay":{"dev:data query":8000}}');
+  await compareCard(page, app);
+  await toSettings(page);
+  await page.getByRole('button', { name: 'Continue without checking' }).click();
+  await expect(page.getByText('Dependencies were not checked')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run validation' })).toBeEnabled();
+});
