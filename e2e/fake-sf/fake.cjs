@@ -103,7 +103,11 @@ const report = () => ({
 });
 
 const handlers = {
-  'org list': () => ({ nonScratchOrgs: control().noOrgs ? [] : Object.values(ORGS), scratchOrgs: [] }),
+  // `thirdOrg` adds a `qa` sandbox, for tests that need a second possible target.
+  'org list': () => {
+    const orgs = control().thirdOrg ? [...Object.values(ORGS), { ...ORGS.uat, alias: 'qa', username: 'qa@example.com' }] : Object.values(ORGS);
+    return { nonScratchOrgs: control().noOrgs ? [] : orgs, scratchOrgs: [] };
+  },
   // Like the real CLI, `org display` does not say whether the org is a sandbox.
   'org display': () => ({ id: org.orgId, username: org.username, instanceUrl: org.instanceUrl, connectedStatus: 'Connected', apiVersion: org.apiVersion, alias: org.alias }),
   'org open': () => ({ url: `${org.instanceUrl}/secur/frontdoor.jsp` }),

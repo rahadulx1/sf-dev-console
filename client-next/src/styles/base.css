@@ -147,3 +147,10 @@
   .p-toast-message.p-toast-message-error { background: var(--status-danger-bg); color: var(--status-danger-text); border-color: transparent; }
   .p-toast-message .p-toast-close-button { color: inherit; }
 }
+
+@layer components {
+  .danger-zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border: 1px solid var(--status-danger-text); border-radius: var(--radius-md); background: var(--status-danger-bg); color: var(--status-danger-text); }
+  .type-filter { display: flex; flex: 1; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; text-align: left; border-radius: var(--radius-md); cursor: pointer; }
+  .type-filter:hover { background: var(--color-canvas); }
+  .type-filter.is-active { background: var(--status-running-bg); color: var(--status-running-text); }
+}

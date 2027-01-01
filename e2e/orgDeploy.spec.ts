@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { test, expect, open, type App } from './app';
 import type { Page } from '@playwright/test';
 
@@ -5,6 +7,8 @@ async function chooseOrg(page: Page, index: number, org: string) {
   const name = 'Choose an authorized org';
   await page.getByRole('button', { name }).or(page.getByRole('combobox', { name })).nth(index).click();
   await page.getByRole('option', { name: new RegExp(`^${org}`) }).click();
+  // A closing list can still hold the same option names when the next one opens.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
 }
 
 async function compare(page: Page, app: App) {
@@ -56,4 +60,42 @@ test('deploy needs confirmation and runs once', async ({ page, app }) => {
   await expect(page.getByText('Deployment started')).toBeVisible();
   expect(await realDeploys(app)).toHaveLength(1);
   await expect(page.getByText('succeeded', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+});
+
+test('quick deploy of a validation to production needs its typed phrase', async ({ page, app }) => {
+  await compare(page, app);
+  await page.getByRole('button', { name: 'Deployment settings' }).click();
+  await page.getByRole('button', { name: 'Run validation' }).click();
+
+  const quick = page.getByRole('button', { name: 'Quick deploy', exact: true });
+  await expect(quick).toBeDisabled({ timeout: 15_000 });
+  await page.getByPlaceholder('QUICK DEPLOY 0Af000000000001AAA').fill('QUICK DEPLOY 0Af000000000001AAA');
+  await quick.click();
+  await expect(page.getByText('Quick deploy started')).toBeVisible();
+  expect(await app.callsTo('project deploy quick')).toHaveLength(1);
+});
+
+test('the diff editor is downloaded only once there is a diff to show', async ({ page, app }) => {
+  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
+  const monaco: string[] = [];
+  page.on('request', (request) => /monaco|editor\.worker/i.test(request.url()) && monaco.push(request.url()));
+  await open(page, app, 'orgDeploy');
+  await expect(page.getByRole('button', { name: 'Continue to metadata' })).toBeVisible();
+  expect(monaco).toEqual([]);
+
+  await compare(page, app);
+  await expect(page.locator('.monaco-diff-editor')).toBeVisible();
+  expect(monaco.length).toBeGreaterThan(0);
+});
+
+test('changing the target org discards the comparison made against the old one', async ({ page, app }) => {
+  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
+  await writeFile(path.join(app.home, 'control.json'), '{"thirdOrg":true}');
+  await compare(page, app);
+  const settings = page.getByRole('button', { name: '4 · Settings' });
+  await expect(settings).toBeEnabled();
+  await page.getByRole('button', { name: '1 · Orgs' }).click();
+  await page.getByRole('combobox', { name: 'Choose an authorized org' }).nth(1).click();
+  await page.getByRole('option', { name: /^qa/ }).click();
+  await expect(settings).toBeDisabled();
 });

@@ -6,7 +6,6 @@ import { PAGES, type PageKey } from '@/modules/pages';
  * Hash routing, with the same addresses the React app used: #/<page>/<params>.
  * One lazy chunk per page, so the first paint carries only the shell and one page.
  */
-const notPorted = () => import('@/modules/system/NotPortedPage.vue');
 
 const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
   overview: () => import('@/modules/overview/OverviewPage.vue'),
@@ -23,8 +22,8 @@ const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
   org: () => import('@/modules/org/OrgPage.vue'),
   limits: () => import('@/modules/limits/LimitsPage.vue'),
   packages: () => import('@/modules/packages/PackagesPage.vue'),
-  deploy: notPorted,
-  orgDeploy: notPorted,
+  deploy: () => import('@/modules/deploy/DeployPage.vue'),
+  orgDeploy: () => import('@/modules/orgDeploy/OrgDeployPage.vue'),
   activities: () => import('@/modules/activities/ActivitiesPage.vue'),
   capabilities: () => import('@/modules/capabilities/CapabilitiesPage.vue'),
 };
