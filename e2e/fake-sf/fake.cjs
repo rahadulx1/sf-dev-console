@@ -130,7 +130,9 @@ const report = () => control().validationFails ? {
 
 const handlers = {
   // `thirdOrg` adds a `qa` sandbox, for tests that need a second possible target.
+  // `longName` makes the first org an unaliased one with a long username.
   'org list': () => {
+    if (control().longName) return { nonScratchOrgs: [{ ...ORGS.dev, alias: undefined, username: control().longName }, ORGS.uat], scratchOrgs: [] };
     const orgs = control().thirdOrg ? [...Object.values(ORGS), { ...ORGS.uat, alias: 'qa', username: 'qa@example.com' }] : Object.values(ORGS);
     return { nonScratchOrgs: control().noOrgs ? [] : orgs, scratchOrgs: [] };
   },

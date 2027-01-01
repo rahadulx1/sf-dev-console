@@ -1,6 +1,13 @@
-import { test, expect, open, goTo } from './app';
+import type { Locator } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { test, expect, open, goTo, type App } from './app';
 
 const header = '#page-header';
+
+/** How many pixels of an element's text are cut off. */
+const hidden = (target: Locator) => target.evaluate((element) => element.scrollWidth - element.clientWidth);
+const useOrgName = (app: App, name: string) => writeFile(path.join(app.home, 'control.json'), JSON.stringify({ longName: name }));
 
 test('the sidebar collapses to icons and stays that way', async ({ page, app }) => {
   await open(page, app);
@@ -60,4 +67,55 @@ test('the main action of a tool page sits beside its title', async ({ page, app 
   await expect(page.locator(header).getByRole('button', { name: 'Execute' })).toBeVisible();
   await goTo(page, 'tests');
   await expect(page.locator(header).getByRole('button', { name: 'Run tests' })).toBeVisible();
+});
+
+test('a long org name is shown whole while the top bar has room', async ({ page, app }) => {
+  const name = 'christopher.montgomery@fsldemo.example.com';
+  await useOrgName(app, name);
+  await open(page, app);
+  const bar = page.locator('header').first();
+  const picked = bar.locator('b', { hasText: name });
+  await expect(picked).toBeVisible();
+  expect(await hidden(picked)).toBeLessThanOrEqual(0);
+  // The picker already names this org, so the name is not repeated beside the avatar.
+  await expect(bar.getByText(name, { exact: true })).toHaveCount(1);
+});
+
+test('an org name too long for the bar is shortened instead of pushing the bar wider', async ({ page, app }) => {
+  await useOrgName(app, `${'very-long-name-'.repeat(8)}@example.com`);
+  for (const width of [1920, 1100, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, app);
+    const bar = page.locator('header').first();
+    await expect(bar.locator('b')).toBeVisible();
+    expect(await hidden(bar)).toBeLessThanOrEqual(0);
+    await expect(bar.getByRole('button', { name: /theme/ })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('a table value is cut only when it is wider than the table', async ({ page, app }) => {
+  await open(page, app, 'logs');
+  const cell = page.locator('.data-grid tbody td').nth(1);
+  await expect(cell).toBeVisible();
+  await cell.evaluate((element) => (element.textContent = 'Account '.repeat(12)));
+  expect(await hidden(cell)).toBeLessThanOrEqual(0);
+
+  await cell.evaluate((element) => (element.textContent = 'Account '.repeat(400)));
+  const table = page.locator('.grid-scroll');
+  expect(await cell.evaluate((element) => element.clientWidth)).toBeLessThanOrEqual(await table.evaluate((element) => element.clientWidth));
+});
+
+test('an aliased org also shows its username beside the avatar', async ({ page, app }) => {
+  await open(page, app);
+  await expect(page.locator('header').first().getByText('dev@example.com', { exact: true })).toBeVisible();
+});
+
+test('a narrow window drops the shortcut hint before cutting the org name', async ({ page, app }) => {
+  const name = 'someone@fsldemo.com';
+  await useOrgName(app, name);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, app);
+  const picked = page.locator('header').first().locator('b', { hasText: name });
+  await expect(picked).toBeVisible();
+  expect(await hidden(picked)).toBeLessThanOrEqual(0);
 });

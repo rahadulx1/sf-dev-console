@@ -105,10 +105,10 @@ const idle = (next: () => void) => setTimeout(next, 300);
           <Menu :size="22" aria-hidden="true" />
         </button>
         <OrgSwitcher />
-        <div class="ml-auto flex items-center gap-1">
+        <div class="ml-auto flex shrink-0 items-center gap-1">
           <span class="badge badge-success hidden md:inline-flex" :title="`Connected as ${store.org?.username}`">{{ store.org?.connectedStatus || 'Connected' }}</span>
           <Button severity="secondary" text title="Open command palette" @click="palette = true">
-            <Search :size="16" aria-hidden="true" /> <span class="sr-only sm:not-sr-only">Commands</span> <kbd class="hint hidden sm:inline">Ctrl K</kbd>
+            <Search :size="16" aria-hidden="true" /> <span class="sr-only sm:not-sr-only">Commands</span> <kbd class="hint hidden xl:inline">Ctrl K</kbd>
           </Button>
           <Button severity="secondary" text title="Re-read cached data for this org" aria-label="Refresh org data" @click="invalidate(`org:${store.orgId}`)">
             <RefreshCw :size="16" aria-hidden="true" />
@@ -118,7 +118,8 @@ const idle = (next: () => void) => setTimeout(next, 300);
           </Button>
           <span class="user hidden sm:flex" :title="store.org?.username">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
-            <span class="hidden max-w-56 truncate xl:block">{{ store.org?.username }}</span>
+            <!-- An org without an alias is already named by the picker. -->
+            <span v-if="store.org?.username !== store.orgId" class="hidden max-w-[40vw] truncate xl:block">{{ store.org?.username }}</span>
           </span>
         </div>
       </header>

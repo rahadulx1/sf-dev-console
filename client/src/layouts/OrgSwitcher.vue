@@ -33,7 +33,7 @@ function choose(id: string) {
     option-value="id"
     aria-label="Switch active org"
     :title="`${store.orgId} · ${store.org?.username}`"
-    class="min-w-0 max-w-72 shrink"
+    class="min-w-0 shrink"
     @update:model-value="choose"
   >
     <template #value="{ value }">

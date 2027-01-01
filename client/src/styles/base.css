@@ -122,9 +122,11 @@
 }
 
 @layer components {
+  .table-scroll, .grid-scroll { container-type: inline-size; }
   .table-scroll { max-height: 60vh; overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
   .table-scroll thead th { position: sticky; top: 0; background: var(--color-surface); }
-  .data-grid td { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A value is shortened only once it is wider than the whole visible table. */
+  .data-grid td { max-width: 100cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .data-grid tr.is-selected td { background: var(--status-running-bg); color: var(--status-running-text); }
 
   .text-input, .code-input { width: 100%; padding: 7px 10px; border: 1px solid var(--color-control-border); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); }

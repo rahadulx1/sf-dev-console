@@ -71,7 +71,7 @@ const copy = () => void navigator.clipboard.writeText(body.value);
   <p v-else-if="logs.error.value && !items.length" class="error-text" role="alert">{{ errorMessage(logs.error.value) }}</p>
   <template v-else-if="items.length">
     <SearchInput v-model="search" placeholder="Filter by user, operation, or status…" class="max-w-md" />
-    <div class="card overflow-x-auto">
+    <div class="card grid-scroll overflow-x-auto">
       <table class="plain-table data-grid">
           <thead>
             <tr><th>User</th><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Size</th><th><span class="sr-only">Open</span></th></tr>
