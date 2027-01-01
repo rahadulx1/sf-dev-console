@@ -60,8 +60,6 @@ test('switching org does not lose unsaved changes silently', async ({ page, app 
 });
 
 test('renames a component to a new name, after its typed confirmation', async ({ page, app }) => {
-  // The React dialog uses one box for both the new name and the phrase, so it cannot succeed.
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   await open(page, app, 'editor');
   await page.getByRole('button', { name: /Apex Classes/ }).click();
   await page.getByRole('button', { name: 'Rename AccountService' }).click({ force: true });
@@ -78,7 +76,6 @@ test('renames a component to a new name, after its typed confirmation', async ({
 });
 
 test('a tab saves to the org it was opened from', async ({ page, app }) => {
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   await open(page, app, 'editor');
   await page.getByRole('button', { name: /Apex Classes/ }).click();
   await openClass(page, 'AccountService');

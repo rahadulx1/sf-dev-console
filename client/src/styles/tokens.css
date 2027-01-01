@@ -1,259 +1,106 @@
-/*
- * SF Dev Console workbench design tokens.
- *
- * The dark palette is the product's primary appearance. Every visible component consumes
- * these semantic roles so Salesforce workflows keep one visual language across tables,
- * editors, forms, dialogs, and dense split views.
- */
-
+/* From InoviOps apps/web (origin/dev), plus a dark theme for this app. */
 :root {
-  --font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+  --brand-charcoal: #1D252C;
+  --brand-yellow: #EEE04A;
+  --brand-purple: #6A5EFC;
+  --brand-purple-alt: #796FEC;
+  --brand-gray: #B0B3B2;
+  --brand-white: #FFFFFF;
+  --brand-soft-gray: #F5F5F5;
 
-  --fs-2xs: 10px;
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-md: 13px;
-  --fs-lg: 14px;
-  --fs-xl: 17px;
-  --fs-2xl: 21px;
-  --fs-3xl: 27px;
+  --color-primary: var(--brand-purple);
+  --color-primary-hover: #5548D6;
+  --color-on-primary: #FFFFFF;
+  --color-accent: var(--brand-yellow);
+  --color-on-accent: var(--brand-charcoal);
+  --color-canvas: var(--brand-soft-gray);
+  --color-surface: var(--brand-white);
+  --color-text: var(--brand-charcoal);
+  --color-text-secondary: #53616D;
+  --color-border: #D9DEE3;
+  --color-control-border: #727E89;
+  --color-focus: #5548D6;
+  --color-link: var(--color-primary-hover);
+  --color-sidebar: var(--brand-charcoal);
+  --color-sidebar-text: #FFFFFF;
+  --color-sidebar-muted: #CED4DA;
+  --color-sidebar-active: #343E48;
 
-  --lh-tight: 1.25;
-  --lh-normal: 1.45;
-  --lh-loose: 1.65;
-  --fw-normal: 400;
-  --fw-medium: 500;
-  --fw-semibold: 600;
-  --fw-bold: 700;
+  --status-success-text: #166534;
+  --status-success-bg: #DCFCE7;
+  --status-danger-text: #991B1B;
+  --status-danger-bg: #FEE2E2;
+  --status-danger-solid: #B91C1C;
+  --status-warning-text: #854D0E;
+  --status-warning-bg: #FEF3C7;
+  --status-info-text: #1E40AF;
+  --status-info-bg: #DBEAFE;
+  --status-neutral-text: #374151;
+  --status-neutral-bg: #F3F4F6;
+  --status-running-text: #4338CA;
+  --status-running-bg: #EDE9FE;
 
-  --s-1: 3px;
-  --s-2: 6px;
-  --s-3: 9px;
-  --s-4: 12px;
-  --s-5: 16px;
-  --s-6: 20px;
-  --s-8: 24px;
-  --s-10: 32px;
-  --s-12: 40px;
+  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-page: 1.625rem;
+  --line-height: 1.5;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
 
-  --r-sm: 3px;
-  --r-md: 4px;
-  --r-lg: 6px;
-  --r-xl: 8px;
-  --r-full: 999px;
-
-  --control-h: 35px;
-  --control-h-sm: 30px;
-  --row-h: 38px;
-  --tab-h: 36px;
-  --toolbar-h: 43px;
-  --table-head-h: 31px;
-  --table-row-h: 34px;
-  --icon-size: 16px;
-  --icon-size-sm: 14px;
-  --statusbar-h: 31px;
-  --nav-row-h: 38px;
-  --nav-tile: 30px;
-  --nav-icon: 17px;
-  --drawer-w: 420px;
-
-  --z-drawer-scrim: 80;
-  --z-drawer: 90;
-  --z-popover: 110;
-  --z-modal: 120;
-  --z-toast: 140;
-
-  --transition-fast: 90ms ease-out;
-  --transition: 140ms cubic-bezier(.2, .8, .2, 1);
-
-  color-scheme: dark;
-
-  /* Canonical application surfaces */
-  --bg-app: #080b10;
-  --bg-workspace: #0b1017;
-  --bg-surface: #101720;
-  --bg-surface-secondary: #141c27;
-  --bg-deep: #0c121a;
-  --bg-elevated: #182230;
-  --bg-hover: #1d2937;
-  --bg-selected: #12302f;
-
-  /* Cool structural borders */
-  --border-default: #263443;
-  --border-subtle: #1e2a37;
-  --border-strong: #34475a;
-
-  /* Text hierarchy */
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-subtle: #788ba1;
-  --text-disabled: #475569;
-  --text-technical: #67e8f9;
-  --text-inverse: #041816;
-  --text-on-strong: #ffffff;
-
-  /* Product identity and supporting technical accents */
-  --accent-primary: #22d3c5;
-  --accent-primary-hover: #5eeadf;
-  --accent-primary-strong: #14b8a6;
-  --accent-primary-soft: rgba(34, 211, 197, .13);
-  --accent-primary-border: rgba(34, 211, 197, .38);
-  --accent-secondary: #3b82f6;
-  --accent-secondary-soft: rgba(59, 130, 246, .14);
-  --accent-secondary-border: rgba(59, 130, 246, .36);
-  --accent-indigo: #6366f1;
-  --accent-indigo-soft: rgba(99, 102, 241, .13);
-  --accent-indigo-border: rgba(99, 102, 241, .34);
-
-  /* Predictable semantic state */
-  --status-success: #22c55e;
-  --status-success-soft: rgba(34, 197, 94, .13);
-  --status-success-border: rgba(34, 197, 94, .34);
-  --status-warning: #f59e0b;
-  --status-warning-soft: rgba(245, 158, 11, .13);
-  --status-warning-border: rgba(245, 158, 11, .36);
-  --status-error: #ef4444;
-  --status-error-hover: #f87171;
-  --status-error-soft: rgba(239, 68, 68, .13);
-  --status-error-border: rgba(239, 68, 68, .36);
-  --status-info: #38bdf8;
-  --status-info-soft: rgba(56, 189, 248, .13);
-  --status-info-border: rgba(56, 189, 248, .36);
-  --status-running: #3b82f6;
-  --status-running-soft: rgba(59, 130, 246, .13);
-  --status-running-border: rgba(59, 130, 246, .34);
-  --status-ready: #22d3c5;
-  --status-pending: #f59e0b;
-
-  /* Technical/editor surfaces and syntax roles remain dark in both app themes. */
-  --code-bg: #080d13;
-  --code-bg-elevated: #101923;
-  --code-border: #263746;
-  --code-text: #d8e3ec;
-  --editor-bg: #080d13;
-  --editor-line: #111c25;
-  --editor-gutter: #090f16;
-  --editor-gutter-text: #536476;
-  --editor-foreground: #d8e3ec;
-  --editor-comment: #6fa9a5;
-  --editor-keyword: #67e8f9;
-  --editor-literal: #f0b35a;
-  --editor-type: #2dd4bf;
-  --editor-function: #60a5fa;
-  --editor-selection: rgba(34, 211, 197, .22);
-  --editor-invalid: #f87171;
-  --editor-search-match: rgba(245, 158, 11, .24);
-  --editor-search-selected: rgba(34, 211, 197, .28);
-  --file-apex: #60a5fa;
-  --file-trigger: #22d3ee;
-  --file-visualforce: #2dd4bf;
-  --file-aura: #818cf8;
-  --file-javascript: #facc15;
-  --file-html: #fb7185;
-  --file-css: #38bdf8;
-  --file-xml: #a5b4fc;
-
-  --overlay: rgba(3, 8, 14, .72);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .30);
-  --shadow-2: 0 15px 44px rgba(0, 0, 0, .48), 0 3px 10px rgba(0, 0, 0, .34);
-  --shadow-dialog: 0 28px 80px rgba(0, 0, 0, .66), 0 0 0 1px rgba(103, 232, 249, .025);
-
-  /* Compatibility roles consumed across the existing component system. */
-  --bg: var(--bg-app);
-  --workspace: var(--bg-workspace);
-  --surface: var(--bg-surface);
-  --surface-2: var(--bg-surface-secondary);
-  --surface-3: var(--bg-deep);
-  --surface-raised: var(--bg-elevated);
-  --surface-hover: var(--bg-hover);
-  --surface-selected: var(--bg-selected);
-  --border: var(--border-default);
-  --text: var(--text-primary);
-  --text-faint: var(--text-subtle);
-  --accent: var(--accent-primary);
-  --accent-hover: var(--accent-primary-hover);
-  --accent-strong: var(--accent-primary-strong);
-  --accent-text: var(--text-inverse);
-  --accent-soft: var(--accent-primary-soft);
-  --accent-border: var(--accent-primary-border);
-  --secondary: var(--accent-secondary);
-  --secondary-soft: var(--accent-secondary-soft);
-  --indigo: var(--accent-indigo);
-  --indigo-soft: var(--accent-indigo-soft);
-  --indigo-border: var(--accent-indigo-border);
-  --cyan: var(--text-technical);
-  --cyan-soft: var(--status-info-soft);
-  --success: var(--status-success);
-  --success-soft: var(--status-success-soft);
-  --success-border: var(--status-success-border);
-  --warn: var(--status-warning);
-  --warn-soft: var(--status-warning-soft);
-  --warn-border: var(--status-warning-border);
-  --danger: var(--status-error);
-  --danger-hover: var(--status-error-hover);
-  --danger-soft: var(--status-error-soft);
-  --danger-border: var(--status-error-border);
-  --info: var(--status-info);
-  --disabled: var(--text-disabled);
-  --link: var(--accent-secondary);
-  --focus-ring: 0 0 0 1px var(--bg-app), 0 0 0 3px var(--accent-primary);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgb(29 37 44 / 8%);
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 64px;
+  --header-height: 64px;
+  --control-height: 40px;
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg-app: #e7eef2;
-  --bg-workspace: #f2f6f8;
-  --bg-surface: #ffffff;
-  --bg-surface-secondary: #f3f7f8;
-  --bg-deep: #eaf0f3;
-  --bg-elevated: #ffffff;
-  --bg-hover: #e3f3f2;
-  --bg-selected: #d5f1ee;
-  --border-default: #c5d2da;
-  --border-subtle: #dce5ea;
-  --border-strong: #91a7b5;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #526579;
-  --text-subtle: #64748b;
-  --text-disabled: #94a3b8;
-  --text-technical: #0e7490;
-  --text-inverse: #ffffff;
-  --text-on-strong: #ffffff;
-  --accent-primary: #0f9f95;
-  --accent-primary-hover: #0b827a;
-  --accent-primary-strong: #0d9488;
-  --accent-primary-soft: rgba(13, 148, 136, .10);
-  --accent-primary-border: rgba(13, 148, 136, .32);
-  --accent-secondary: #2563eb;
-  --accent-secondary-soft: rgba(37, 99, 235, .09);
-  --accent-secondary-border: rgba(37, 99, 235, .28);
-  --accent-indigo: #4f46e5;
-  --accent-indigo-soft: rgba(79, 70, 229, .09);
-  --accent-indigo-border: rgba(79, 70, 229, .28);
-  --status-success: #15803d;
-  --status-success-soft: rgba(21, 128, 61, .09);
-  --status-success-border: rgba(21, 128, 61, .28);
-  --status-warning: #b45309;
-  --status-warning-soft: rgba(180, 83, 9, .09);
-  --status-warning-border: rgba(180, 83, 9, .28);
-  --status-error: #dc2626;
-  --status-error-hover: #b91c1c;
-  --status-error-soft: rgba(220, 38, 38, .08);
-  --status-error-border: rgba(220, 38, 38, .28);
-  --status-info: #0284c7;
-  --status-info-soft: rgba(2, 132, 199, .09);
-  --status-info-border: rgba(2, 132, 199, .28);
-  --status-running: #2563eb;
-  --status-running-soft: rgba(37, 99, 235, .09);
-  --status-running-border: rgba(37, 99, 235, .28);
-  --status-ready: #0f9f95;
-  --status-pending: #b45309;
-  --overlay: rgba(15, 23, 42, .42);
-  --shadow-1: 0 1px 2px rgba(15, 42, 51, .09);
-  --shadow-2: 0 14px 40px rgba(15, 42, 51, .18), 0 2px 8px rgba(15, 42, 51, .10);
-  --shadow-dialog: 0 28px 75px rgba(15, 42, 51, .25);
-  --focus-ring: 0 0 0 1px var(--bg-surface), 0 0 0 3px var(--accent-primary);
+/* InoviOps is light only. These values are derived from its charcoal, purple and yellow. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #12171C;
+  --color-surface: var(--brand-charcoal);
+  --color-text: #F5F5F5;
+  --color-text-secondary: #B4BEC8;
+  --color-border: #36414C;
+  --color-control-border: #7D8995;
+  --color-focus: var(--brand-yellow);
+  --color-link: #ABA4FF;
+  --color-sidebar: #161D23;
+  --color-sidebar-active: #2C363F;
+
+  --status-success-text: #86EFAC;
+  --status-success-bg: #14321F;
+  --status-danger-text: #FCA5A5;
+  --status-danger-bg: #3B1A1A;
+  --status-warning-text: #FDE68A;
+  --status-warning-bg: #3A2E10;
+  --status-info-text: #93C5FD;
+  --status-info-bg: #17294A;
+  --status-neutral-text: #E5E7EB;
+  --status-neutral-bg: #2C363F;
+  --status-running-text: #C7D2FE;
+  --status-running-bg: #2A2760;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);
 }

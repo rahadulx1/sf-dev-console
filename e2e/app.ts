@@ -43,14 +43,13 @@ const freePort = () =>
 function environment(temp: string, port: number): NodeJS.ProcessEnv {
   const windows = process.platform === 'win32';
   const system = windows ? [path.join(process.env.SystemRoot!, 'System32')] : ['/usr/bin', '/bin'];
-  const web = process.env.E2E_APP === 'next' ? 'client-next' : 'client';
   return {
     PATH: [FAKE_SF, path.dirname(process.execPath), ...system].join(path.delimiter),
     ...(windows ? { SystemRoot: process.env.SystemRoot, PATHEXT: process.env.PATHEXT } : {}),
     HOME: temp,
     USERPROFILE: temp,
     SF_CONSOLE_HOME: path.join(temp, 'console'),
-    SF_CONSOLE_WEB_DIST: path.join(ROOT, web, 'dist'),
+    SF_CONSOLE_WEB_DIST: path.join(ROOT, 'client', 'dist'),
     SF_CONSOLE_NO_FAST_PATH: '1',
     SF_CONSOLE_LOG: 'off',
     FAKE_SF_DIR: temp,

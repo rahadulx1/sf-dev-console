@@ -10,7 +10,7 @@ The Salesforce CLI (`sf`) owns authentication. The application has no database, 
 
 ```mermaid
 flowchart LR
-  UI["React client<br/>(browser or Electron window)"] -- "HTTP /api" --> API["Fastify server<br/>127.0.0.1"]
+  UI["Vue client<br/>(browser or Electron window)"] -- "HTTP /api" --> API["Fastify server<br/>127.0.0.1"]
   API -- "spawn sf ... --json" --> CLI["Salesforce CLI"]
   API -- "REST, Tooling, SOAP" --> ORG["Salesforce org"]
   CLI --> ORG
@@ -28,30 +28,31 @@ The server reaches an org in two ways:
 | Layer | Technology |
 |---|---|
 | Language | TypeScript 5.9 (strict) across client, server and desktop |
-| Runtime | Node.js 20 or newer |
-| Client | React 19, Vite 7, plain CSS with design tokens |
+| Runtime | Node.js 20.19 or newer; 24 for builds and CI |
+| Client | Vue 3.5, PrimeVue 4, Tailwind 4, Pinia, Vue Router (hash mode), Vite 8 |
 | Code editor | CodeMirror 6 |
-| Icons | lucide-react |
+| Diff viewer | Monaco, downloaded when a comparison is first shown |
+| Icons | @lucide/vue |
 | Server | Fastify 5 with `@fastify/cors` and `@fastify/static` |
 | XML parsing | fast-xml-parser |
 | Process spawning | cross-spawn (resolves `sf.cmd` on Windows) |
 | Desktop | Electron 39, electron-builder 26 |
-| Tests | Node's built-in test runner, run through `tsx` |
+| Tests | Node's built-in test runner through `tsx`; Playwright with a fake `sf` |
 | CI/CD | GitHub Actions (release on `v*` tags) |
 
-There is no state-management, routing, UI-component or data-fetching library. These are small local modules in `client/src/lib` and `client/src/ui`.
+There is no data-fetching library: the resource cache is a local composable (`client/src/composables/useResource.ts`). The look follows the InoviOps web app, with its tokens in `client/src/styles`.
 
 The repository uses npm workspaces:
 
 | Workspace | Package | Contents |
 |---|---|---|
-| `client/` | `@sf-console/web` | React single-page app |
+| `client/` | `@sf-console/web` | Vue single-page app |
 | `server/` | `@sf-console/server` | Fastify API (ES modules) |
 | `desktop/` | not a workspace | Electron main, preload and updater (CommonJS) |
 
 ## 3. Features
 
-The UI has 18 pages. A status-bar menu opens a navigation drawer, and `⌘K` / `Ctrl+K` opens a command palette for pages, org switching and common actions.
+The UI has 18 pages. Navigation is a sidebar on wide windows and a drawer on narrow ones, and `⌘K` / `Ctrl+K` opens a command palette for pages, org switching and common actions.
 
 ### Workspace and organization
 
@@ -285,13 +286,14 @@ Apex execution, record changes and deployments modify the org. The connected use
 
 ## 9. Development, build and release
 
-Requirements: Node.js 20+, Salesforce CLI, and at least one authorized org.
+Requirements: Node.js 20.19+, Salesforce CLI, and at least one authorized org.
 
 ```bash
 npm install
 npm run dev          # client http://127.0.0.1:5173, API :4173
 npm run typecheck
-npm test             # server tests
+npm test             # server and client unit tests
+npm run e2e          # browser tests against a fake `sf`
 npm run build        # server, client, desktop
 npm start            # production build on http://127.0.0.1:4173
 npm run dist:mac     # Apple Silicon DMG in release/
@@ -312,4 +314,4 @@ The Vite proxy targets port 4173, so changing `PORT` in development also needs a
 
 **Release.** Pushing a `v*` tag builds the macOS and Windows installers, generates checksums and publishes a GitHub Release. The in-app updater reads the latest release from `rahadulx0/sf-dev-console`.
 
-**Tests.** 55 tests cover the CLI runner, state store, manifest builder, XML normalizer, diff, comparison logic, and the Apex, record write and org-deploy routes. They use stand-ins rather than a real org.
+**Tests.** Browser tests in `e2e/` drive the built app with a fake `sf` on the `PATH` and a temporary home folder, so they cannot reach a real org. 55 server tests cover the CLI runner, state store, manifest builder, XML normalizer, diff, comparison logic, and the Apex, record write and org-deploy routes. They use stand-ins rather than a real org.

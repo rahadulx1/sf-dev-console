@@ -40,7 +40,6 @@ test('a double click deploys once, and the job can be checked and cancelled', as
 });
 
 test('switching org drops the job ID of the org being left', async ({ page, app }) => {
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   await openWorkbench(page, app);
   await page.getByRole('button', { name: 'Validate only' }).click();
   await expect(page.getByLabel('Deployment job ID')).toHaveValue('0Af000000000001AAA');

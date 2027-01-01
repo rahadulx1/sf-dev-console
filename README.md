@@ -25,12 +25,12 @@ A local, professional web interface for Salesforce CLI workflows. The Salesforce
 - Schema-aware record editing with field-level updateability checks and validation feedback
 - Validation-first deployment preview and check-only validation
 - Responsive desktop/mobile interface
-- Full-width workspace with a persistent collapsible desktop navigation rail
-- Thin bottom status bar for page, org, connection, and refresh context
+- Persistent navigation sidebar on wide windows, and a drawer on narrow ones
+- Top bar with the org switcher, connection status, commands, refresh, and theme
 
 ## Interface
 
-- Dark and light themes; the operating system preference is used on first run and the choice is remembered
+- Dark and light themes; dark is used on first run and the choice is remembered
 - `⌘K` / `Ctrl+K` command palette for pages, org switching, and common actions
 - Hash routing, so back, forward, refresh, and per-object links (`#/objects/Account`) all work
 - Cached org reads with visible data age and a per-view refresh, instead of re-running the CLI on every page change
@@ -41,7 +41,7 @@ The in-app **Capabilities** screen shows the complete requested MVP checklist. D
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 20.19 or newer (24 is used for builds)
 - [Salesforce CLI (`sf`)](https://developer.salesforce.com/tools/salesforcecli)
 - At least one locally authorized org (`sf org list`)
 
@@ -61,7 +61,7 @@ npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The Fastify server serves the built React application and API together.
+Open `http://127.0.0.1:4173`. The Fastify server serves the built web application and API together.
 
 ## macOS desktop application
 
@@ -126,11 +126,13 @@ Anonymous Apex, deployments, and other developer operations can change org data.
 
 ```text
 client/src/
-  app/        shell, hash router, theme, command palette, job strip
-  features/   one directory per page (metadata, query, deploy, …)
-  ui/         shared primitives (panel, table, modal, toast, virtual list)
-  lib/        api client, resource cache, fuzzy search, formatting
-  styles/     tokens.css, base.css, components.css, shell.css, features.css
+  layouts/      app shell, navigation, org switcher, command palette, job strip
+  modules/      one directory per page (metadata, query, deploy, …)
+  components/   shared pieces (card, dialog, empty state, virtual list)
+  composables/  resource cache, notifications, shortcuts, stored values
+  stores/       theme, org and deployment state (Pinia)
+  lib/          api client, fuzzy search, formatting
+  styles/       tokens.css, base.css, editor.css, PrimeVue theme
 server/src/
   routes/     orgs, metadata, data, apex, deploy, retrievals
   state/      in-memory state with debounced atomic writes

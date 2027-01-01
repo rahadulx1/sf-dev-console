@@ -1,8 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, open } from './app';
 
-// The React app is replaced rather than repaired, so only the Vue app is held to this.
-test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
 
 for (const theme of ['dark', 'light']) {
   for (const hash of ['overview', 'capabilities', 'packages', 'org', 'limits', 'activities', 'history', 'saved', 'metadata', 'objects/Account', 'query', 'inspector', 'apex', 'tests', 'logs', 'editor', 'deploy', 'orgDeploy']) {

@@ -8,7 +8,7 @@ This matrix maps the requested twenty-feature MVP to the actual website surface,
 | 2 | Org Information Dashboard | Org Information | `GET /api/orgs/:org/info` → `sf org display` | Route/build verified; sensitive verbose output excluded |
 | 3 | Metadata Type Browser | Metadata Explorer | `sf org list metadata-types` | Existing live workflow |
 | 4 | Metadata Component Browser | Expandable lazy-loaded type rows | `sf org list metadata` | Existing live workflow |
-| 5 | Multi-select Metadata | Basket, wildcard type selection, presets | Local React state and device storage | Type-check/build verified |
+| 5 | Multi-select Metadata | Basket, wildcard type selection, presets | Client state and device storage | Type-check/build verified |
 | 6 | Retrieve Metadata | Metadata selection retrieval | `sf project retrieve start --manifest` | Async job route verified |
 | 7 | Download Metadata ZIP | Retrieval History | `--target-metadata-dir --zip-file-name` | Download route/build verified |
 | 8 | package.xml Generator | Preview package.xml modal | Local deterministic XML generator | Three automated tests |

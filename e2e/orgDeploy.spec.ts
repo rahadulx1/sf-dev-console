@@ -76,7 +76,6 @@ test('quick deploy of a validation to production needs its typed phrase', async 
 });
 
 test('the diff editor is downloaded only once there is a diff to show', async ({ page, app }) => {
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   const monaco: string[] = [];
   page.on('request', (request) => /monaco|editor\.worker/i.test(request.url()) && monaco.push(request.url()));
   await open(page, app, 'orgDeploy');
@@ -89,7 +88,6 @@ test('the diff editor is downloaded only once there is a diff to show', async ({
 });
 
 test('changing the target org discards the comparison made against the old one', async ({ page, app }) => {
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   await writeFile(path.join(app.home, 'control.json'), '{"thirdOrg":true}');
   await compare(page, app);
   const settings = page.getByRole('button', { name: '4 · Settings' });

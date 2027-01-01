@@ -7,7 +7,6 @@
   "author": "Rahadul",
   "workspaces": [
     "client",
-    "client-next",
     "server"
   ],
   "dependencies": {
@@ -24,8 +23,8 @@
     "dist:mac": "npm run build && electron-builder --mac dmg --arm64",
     "dist:windows": "npm run build && electron-builder --win nsis --x64",
     "start": "npm run start -w @sf-console/server",
-    "typecheck": "npm run typecheck -w @sf-console/server && npm run typecheck -w @sf-console/web && npm run typecheck -w @sf-console/web-next",
-    "test": "npm run test -w @sf-console/server && npm run test -w @sf-console/web-next",
+    "typecheck": "npm run typecheck -w @sf-console/server && npm run typecheck -w @sf-console/web",
+    "test": "npm run test -w @sf-console/server && npm run test -w @sf-console/web",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
@@ -37,7 +36,7 @@
     "typescript": "^5.9.2"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "build": {
     "appId": "com.rahadul.sfdevconsole",

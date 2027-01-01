@@ -66,8 +66,6 @@ test('runs from the keyboard', async ({ page, app }) => {
 });
 
 test('drops the rows of the org being left', async ({ page, app }) => {
-  // The React app keeps them on screen, where Delete would send their ids to the new org.
-  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
   await open(page, app, 'query');
   await page.getByRole('button', { name: 'Run query' }).click();
   await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toBeVisible();
