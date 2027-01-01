@@ -72,3 +72,16 @@ test('drops the rows of the org being left', async ({ page, app }) => {
   await switchOrg(page, 'uat');
   await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toHaveCount(0);
 });
+
+test('a refused clipboard keeps the results on screen', async ({ page, app }) => {
+  // The desktop app denies clipboard permission, so writing rejects.
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError'));
+  });
+  await open(page, app, 'query');
+  await page.getByRole('button', { name: 'Run query' }).click();
+  await page.getByRole('button', { name: 'Copy all' }).click();
+
+  await expect(page.getByText('Could not copy to the clipboard')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toBeVisible();
+});

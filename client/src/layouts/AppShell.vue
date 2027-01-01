@@ -6,9 +6,10 @@ import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import EmptyState from '@/components/EmptyState.vue';
 import { useHotkey } from '@/composables/useHotkey';
+import { useNotify } from '@/composables/useNotify';
 import { invalidate } from '@/composables/useResource';
 import { pageDef, PAGES } from '@/modules/pages';
-import { prefetchRoute } from '@/router';
+import { pageError, prefetchRoute } from '@/router';
 import { useOrgStore } from '@/stores/org';
 import { useThemeStore } from '@/stores/theme';
 import CommandPalette from './CommandPalette.vue';
@@ -19,6 +20,7 @@ import OrgSwitcher from './OrgSwitcher.vue';
 const store = useOrgStore();
 const theme = useThemeStore();
 const route = useRoute();
+const notify = useNotify();
 const definition = computed(() => pageDef(route.name));
 const drawer = ref(false);
 const palette = ref(false);
@@ -45,11 +47,15 @@ watch(
 );
 
 // One page failing must not blank the whole application.
-onErrorCaptured((error) => {
-  console.error('Page failed to render', error);
-  failure.value = error;
+onErrorCaptured((error, _instance, info) => {
+  console.error('Page error', error);
+  // A button press that fails leaves a working page behind, with whatever was typed into it.
+  // Production builds describe the source as a link ending in the runtime error code.
+  if (/event handler|runtime-[56]$/.test(info)) notify.error(error);
+  else failure.value = error;
   return false;
 });
+const shown = computed(() => pageError.value ?? failure.value);
 const reload = () => window.location.reload();
 
 // Once the first page has painted, fetch the other chunks while the app is idle.
@@ -102,8 +108,8 @@ const idle = (next: () => void) => setTimeout(next, 300);
             <h1 class="text-[length:var(--text-page)]">{{ definition.label }}</h1>
             <p class="text-muted">{{ definition.description }}</p>
           </header>
-          <div v-if="failure" class="card">
-            <EmptyState :icon="AlertTriangle" title="This page could not be displayed" :text="failure.message" />
+          <div v-if="shown" class="card">
+            <EmptyState :icon="AlertTriangle" title="This page could not be displayed" :text="shown.message" />
             <div class="flex justify-center pb-6"><Button severity="secondary" label="Reload the application" @click="reload" /></div>
           </div>
           <!-- Keyed by page, so nothing from one page stays behind in the next. -->

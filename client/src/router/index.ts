@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue';
 import type { Component } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { PAGES, type PageKey } from '@/modules/pages';
@@ -34,6 +35,9 @@ const RELOAD_FLAG = 'sf-chunk-reloaded';
 const isStaleChunkError = (error: unknown) =>
   /dynamically imported module|Importing a module script failed|Failed to fetch/i.test(String((error as Error)?.message));
 
+/** Why the page asked for could not be loaded, for the shell to show in its place. */
+export const pageError = shallowRef<Error>();
+
 export function createAppRouter() {
   const router = createRouter({
     history: createWebHashHistory(),
@@ -45,10 +49,16 @@ export function createAppRouter() {
 
   // Reload once on a stale chunk, rather than leaving the user on an empty screen.
   router.onError((error, to) => {
-    if (!isStaleChunkError(error) || sessionStorage.getItem(RELOAD_FLAG)) return;
+    if (!isStaleChunkError(error) || sessionStorage.getItem(RELOAD_FLAG)) {
+      pageError.value = error as Error;
+      return;
+    }
     sessionStorage.setItem(RELOAD_FLAG, '1');
     window.location.assign(router.resolve(to.fullPath).href);
     window.location.reload();
+  });
+  router.beforeEach(() => {
+    pageError.value = undefined;
   });
   router.afterEach(() => sessionStorage.removeItem(RELOAD_FLAG));
 

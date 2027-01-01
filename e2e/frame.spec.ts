@@ -73,3 +73,27 @@ test('the frame says the org is connected', async ({ page, app }) => {
   await open(page, app, 'limits');
   await expect(page.getByText('Connected', { exact: true }).first()).toBeVisible();
 });
+
+test('a page that cannot be downloaded says so instead of staying blank', async ({ page, app }) => {
+  await page.route(/\/assets\/LimitsPage-.*\.js$/, (route) => route.abort());
+  await page.goto(`${app.url}/#/limits`);
+  await expect(page.getByText('This page could not be displayed')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload the application' })).toBeVisible();
+});
+
+test('a failed button press is reported without replacing the page', async ({ page, app }) => {
+  await page.addInitScript(() => {
+    const state = { status: 'idle', currentVersion: '0.1.0' };
+    (window as any).desktopUpdater = {
+      getState: async () => state,
+      check: () => Promise.reject(new Error('Update server unreachable')),
+      download: async () => state,
+      install: async () => state,
+      onState: () => () => {},
+    };
+  });
+  await open(page, app, 'overview');
+  await page.getByRole('button', { name: /Check for updates/ }).click();
+  await expect(page.getByText('Update server unreachable')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Check for updates/ })).toBeVisible();
+});

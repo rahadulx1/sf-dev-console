@@ -123,7 +123,11 @@ async function runPreview() {
   if (!compare.value || previewing.value) return;
   previewing.value = true;
   try {
-    preview.value = await api('/org-deploy/preview', { method: 'POST', body: JSON.stringify(scope()) });
+    const body = JSON.stringify(scope());
+    const result = await api('/org-deploy/preview', { method: 'POST', body });
+    // The selection can be changed while the package is being prepared.
+    if (!compare.value || JSON.stringify(scope()) !== body) return;
+    preview.value = result;
     notify.success('Deployment preview complete', 'Salesforce CLI reviewed the prepared package.');
   } catch (error) {
     notify.error(error);

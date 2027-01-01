@@ -11,7 +11,7 @@ import { useHotkey } from '@/composables/useHotkey';
 import { useNotify } from '@/composables/useNotify';
 import { orgKey, useResource } from '@/composables/useResource';
 import { useStored } from '@/composables/useStored';
-import { api, orgPath } from '@/lib/api';
+import { api, errorMessage, orgPath } from '@/lib/api';
 import { cellValue, downloadCsv, toTsv } from '@/lib/format';
 import { fuzzyScore } from '@/lib/fuzzy';
 import type { SalesforceField } from '@/lib/types';
@@ -210,7 +210,11 @@ function toggleRow(id: string) {
 
 async function copyRows() {
   const rows = selected.value.length ? records.value.filter((record) => selected.value.includes(record.Id)) : records.value;
-  await navigator.clipboard.writeText(toTsv(rows, columns.value));
+  try {
+    await navigator.clipboard.writeText(toTsv(rows, columns.value));
+  } catch (error) {
+    return void notify.error('Could not copy to the clipboard', errorMessage(error));
+  }
   notify.success('Copied for Excel', `${rows.length} rows as tab-separated values`);
 }
 

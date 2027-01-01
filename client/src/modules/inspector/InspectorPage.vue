@@ -57,16 +57,18 @@ const visible = computed(() =>
 );
 const editableCount = computed(() => fields.value.filter((field) => field.updateable).length);
 
-async function load() {
-  const org = store.orgId;
+// What to load is fixed when asked: the inputs stay editable while the answer is on its way.
+const asked = () => ({ org: store.orgId, sobject: sobject.value, id: recordId.value });
+
+async function load({ org, sobject, id }: ReturnType<typeof asked>) {
   const data = await api<Record<string, unknown>>('/data/record', {
     method: 'POST',
-    body: JSON.stringify({ org, sobject: sobject.value, recordId: recordId.value }),
+    body: JSON.stringify({ org, sobject, recordId: id }),
   });
   if (org !== store.orgId) return;
   record.value = data;
   draft.value = Object.fromEntries(Object.entries(data).filter(([key]) => key !== 'attributes'));
-  loadedFor.value = { sobject: sobject.value, id: recordId.value };
+  loadedFor.value = { sobject, id };
   editing.value = false;
 }
 
@@ -84,13 +86,15 @@ async function withBusy(work: () => Promise<void>) {
 
 function inspect() {
   if (!recordId.value.trim() || !sobject.value.trim()) return;
-  void withBusy(load);
+  const wanted = asked();
+  void withBusy(() => load(wanted));
 }
 
 function save() {
   const current = record.value;
   const target = loadedFor.value;
   if (!current || !target) return;
+  const org = store.orgId;
   const changes = Object.fromEntries(
     Object.entries(draft.value).filter(([key, value]) => value !== current[key] && fieldMap.value.get(key)?.updateable),
   );
@@ -99,10 +103,10 @@ function save() {
   void withBusy(async () => {
     await api('/data/record/update', {
       method: 'POST',
-      body: JSON.stringify({ org: store.orgId, sobject: target.sobject, recordId: target.id, changes }),
+      body: JSON.stringify({ org, sobject: target.sobject, recordId: target.id, changes }),
     });
     notify.success(`${count} field${count === 1 ? '' : 's'} updated`, `${target.sobject} ${target.id}`);
-    await load();
+    await load({ org, ...target });
   });
 }
 

@@ -97,3 +97,20 @@ test('changing the target org discards the comparison made against the old one',
   await page.getByRole('option', { name: /^qa/ }).click();
   await expect(settings).toBeDisabled();
 });
+
+test('a preview that arrives after the selection changed is not shown', async ({ page, app }) => {
+  await compare(page, app);
+  await page.route('**/api/org-deploy/preview', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Deployment settings' }).click();
+  await page.getByRole('button', { name: 'Run preview' }).click();
+  await page.getByRole('button', { name: 'Back to review' }).click();
+  await page.getByRole('checkbox', { name: 'Select NewHelper' }).uncheck();
+  await page.waitForResponse('**/api/org-deploy/preview');
+  await page.getByRole('button', { name: 'Deployment settings' }).click();
+
+  await expect(page.getByRole('button', { name: 'Run preview' })).toBeEnabled();
+  await expect(page.getByText('"deletionCount"')).toHaveCount(0);
+});
