@@ -55,3 +55,15 @@ test('exports a chosen Flow version', async ({ page, app }) => {
   await expect(page.getByText('Flow export started')).toBeVisible();
   await expect.poll(async () => (await app.callsTo('project retrieve start')).length).toBe(1);
 });
+
+test('selects a whole type, and the retrieval toast links to history', async ({ page, app }) => {
+  await open(page, app, 'metadata');
+  await page.getByRole('button', { name: 'ApexClass', exact: true }).click();
+  await page.getByRole('button', { name: 'Select entire type' }).click();
+  await expect(page.getByRole('checkbox', { name: 'AccountService' })).toBeDisabled();
+  await expect(page.getByText('All components')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Retrieve metadata' }).click();
+  await page.getByRole('button', { name: 'Track it' }).click();
+  await expect(page).toHaveURL(/#\/history$/);
+});

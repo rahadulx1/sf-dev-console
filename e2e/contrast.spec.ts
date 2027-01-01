@@ -15,3 +15,18 @@ for (const theme of ['dark', 'light']) {
     });
   }
 }
+
+for (const theme of ['dark', 'light']) {
+  test(`toasts and link buttons meet WCAG AA contrast in the ${theme} theme`, async ({ page, app }) => {
+    await page.addInitScript((value) => localStorage.setItem('sf-theme', value), theme);
+    await open(page, app, 'metadata');
+    await page.getByRole('button', { name: /^Apex 3 metadata types/ }).click();
+    await page.getByRole('button', { name: /^CustomObject/ }).click();
+    await page.getByRole('button', { name: 'Retrieve metadata' }).click();
+    await expect(page.getByRole('button', { name: 'Track it' })).toBeVisible();
+    // Colours are only final once the toast has finished fading in.
+    await page.waitForTimeout(600);
+    const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.failureSummary + ' ' + node.target))).toEqual([]);
+  });
+}

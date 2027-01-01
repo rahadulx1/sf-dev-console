@@ -137,3 +137,13 @@
   .object-row:hover { background: var(--color-canvas); }
   .object-row.is-active { background: var(--status-running-bg); color: var(--status-running-text); }
 }
+
+/* PrimeVue's own toast and link colours fail contrast, so both use the status and link tokens. */
+@layer components {
+  .p-button.p-button-link, .p-button.p-button-link:hover, .p-button.p-button-link .p-button-label { color: var(--color-link); }
+
+  .p-toast-message.p-toast-message-info { background: var(--status-info-bg); color: var(--status-info-text); border-color: transparent; }
+  .p-toast-message.p-toast-message-success { background: var(--status-success-bg); color: var(--status-success-text); border-color: transparent; }
+  .p-toast-message.p-toast-message-error { background: var(--status-danger-bg); color: var(--status-danger-text); border-color: transparent; }
+  .p-toast-message .p-toast-close-button { color: inherit; }
+}

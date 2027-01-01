@@ -10,8 +10,8 @@ const notPorted = () => import('@/modules/system/NotPortedPage.vue');
 
 const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
   overview: () => import('@/modules/overview/OverviewPage.vue'),
-  metadata: notPorted,
-  saved: notPorted,
+  metadata: () => import('@/modules/metadata/MetadataPage.vue'),
+  saved: () => import('@/modules/saved/SavedPage.vue'),
   history: () => import('@/modules/history/HistoryPage.vue'),
   objects: () => import('@/modules/objects/ObjectsPage.vue'),
   query: () => import('@/modules/query/QueryPage.vue'),
