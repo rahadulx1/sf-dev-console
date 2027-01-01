@@ -4,6 +4,8 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { buildManifest } from '../manifest.js';
 import { diffLines } from '../diff.js';
+import { findReferences, refKey, type Found, type MemberRef, type Unavailable } from '../dependencies/graph.js';
+import { memberContent, rowMembers } from '../dependencies/members.js';
 import {
   buildDeployArgs,
   buildDeployScope,
@@ -24,7 +26,7 @@ import {
 } from '../orgDeployCompare.js';
 import { getState, updateState, workspace } from '../state/store.js';
 import type { CliRunner } from '../cli/CliRunner.js';
-import type { OrgDeployRecord } from '../types.js';
+import type { OrgDeployRecord, Selection } from '../types.js';
 import { cli as sharedCli, safeOrg, safeType, safeUuid, ttl } from './shared.js';
 
 interface StoredComparison {
@@ -37,6 +39,8 @@ interface StoredComparison {
   sourceDir: string;
   targetDir: string;
   rows: ComparisonRow[];
+  /** What the user asked to compare, before field-level security was added. */
+  selections: Selection[];
 }
 
 const MAX_COMPARISONS = 3;
@@ -125,6 +129,92 @@ async function readTextForDiff(filePath: string): Promise<string | null | undefi
   return buffer.toString('utf8');
 }
 
+/** Retrieves the candidates from both orgs and keeps those the destination lacks or has differently. */
+async function compareCandidates(
+  cli: Pick<CliRunner, 'execute'>,
+  comparison: StoredComparison,
+  candidates: Found[],
+  typeDirMap: Record<string, string>,
+) {
+  const dir = path.join(comparison.baseDir, `dependencies-${randomUUID()}`);
+  const manifestPath = path.join(dir, 'package.xml');
+  await mkdir(dir, { recursive: true });
+  const types = [...new Set(candidates.map((candidate) => candidate.type))];
+  await writeFile(
+    manifestPath,
+    buildManifest(types.map((type) => ({ type, members: candidates.filter((c) => c.type === type).map((c) => c.fullName) }))),
+  );
+  try {
+    for (const [org, side] of [[comparison.sourceOrg, 'source'], [comparison.targetOrg, 'target']]) {
+      try {
+        await cli.execute(buildRetrieveArgs(manifestPath, org, path.join(dir, side)), { cwd: workspace, timeoutMs: 10 * 60_000 });
+      } catch (error) {
+        throw new Error(`Could not read ${org}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    const dependencies: (Found & { status: 'missing' | 'different' })[] = [];
+    const unresolved: Unavailable[] = [];
+    for (const candidate of candidates) {
+      const source = await memberContent(path.join(dir, 'source'), candidate, typeDirMap);
+      if (source === undefined) {
+        unresolved.push({ type: candidate.type, name: candidate.fullName, reason: 'name not resolved' });
+        continue;
+      }
+      const target = await memberContent(path.join(dir, 'target'), candidate, typeDirMap);
+      if (target !== source) dependencies.push({ ...candidate, status: target === undefined ? 'missing' : 'different' });
+    }
+    return { dependencies, unresolved };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+async function checkDependencies(cli: Pick<CliRunner, 'execute'>, comparison: StoredComparison, keys: string[]) {
+  const ticked = comparison.rows.filter(
+    (row) =>
+      row.sourceExists && keys.includes(row.key) &&
+      // Security files are added for field-level security; what they mention is not a dependency.
+      row.type !== 'Profile' && row.type !== 'PermissionSet' && !row.type.startsWith('Unknown'),
+  );
+  const roots = ticked.flatMap((row) => rowMembers(row, comparison.selections));
+  const deployed = new Set(roots.map(refKey));
+  const problems: string[] = [];
+
+  let found: Found[] = [];
+  let unavailable: Unavailable[] = [];
+  let truncated = false;
+  try {
+    ({ found, unavailable, truncated } = await findReferences(cli, comparison.sourceOrg, roots));
+  } catch (error) {
+    problems.push(`The dependency check did not run: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  // The source scan still finds the common cases when the index cannot, or misses them.
+  const merged = new Map(found.map((item) => [refKey(item), item]));
+  for (const dependency of scanDependencies(await readGroupsText(ticked, comparison.sourceDir), new Set(), null, null)) {
+    const ref: MemberRef = { type: dependency.relatedType, fullName: dependency.relatedName };
+    if (ref.type === 'CustomField' && !ref.fullName.includes('.')) continue;
+    const from = ticked.find((row) => row.key === dependency.from)!;
+    const entry = merged.get(refKey(ref)) ?? { ...ref, neededBy: [] };
+    if (!entry.neededBy.includes(refKey(from))) entry.neededBy.push(refKey(from));
+    merged.set(refKey(ref), entry);
+  }
+  const candidates = [...merged.values()].filter((item) => !deployed.has(refKey(item)));
+
+  let dependencies: (Found & { status: 'missing' | 'different' })[] = [];
+  if (candidates.length) {
+    try {
+      const compared = await compareCandidates(cli, comparison, candidates, await loadTypeDirMap(cli, comparison.sourceOrg));
+      dependencies = compared.dependencies.sort((a, b) => a.type.localeCompare(b.type) || a.fullName.localeCompare(b.fullName));
+      unavailable = [...unavailable, ...compared.unresolved];
+    } catch (error) {
+      problems.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  return { checked: !problems.length, problem: problems.join(' ') || undefined, truncated, dependencies, unavailable };
+}
+
 export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?: Pick<CliRunner, 'execute'> } = {}) {
   const cli = opts.cliOverride ?? sharedCli;
 
@@ -171,7 +261,7 @@ export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?
       const textGroups = await readGroupsText(sourceGroups, sourceDir);
       const dependencies: Dependency[] = scanDependencies(textGroups, selectedFullNames, targetApexClasses, null);
 
-      storeComparison({ id, sourceOrg, targetOrg, targetAvailable, targetError, baseDir, sourceDir, targetDir, rows });
+      storeComparison({ id, sourceOrg, targetOrg, targetAvailable, targetError, baseDir, sourceDir, targetDir, rows, selections: requestedSelections });
 
       return { id, sourceOrg, targetOrg, targetAvailable, targetError, rows, dependencies, includedFieldLevelSecurity };
     },
@@ -200,6 +290,12 @@ export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?
       });
     }
     return { key: row.key, type: row.type, fullName: row.fullName, targetAvailable: comparison.targetAvailable, files };
+  });
+
+  app.post<{ Params: { id: string }; Body: { keys: unknown } }>('/api/org-deploy/:id/dependencies', async (req) => {
+    const comparison = comparisons.get(safeUuid(req.params.id));
+    if (!comparison) throw new Error('This comparison has expired. Run Compare again.');
+    return checkDependencies(cli, comparison, Array.isArray(req.body.keys) ? req.body.keys : []);
   });
 
   app.post<{ Body: { id: string; keys: string[]; destructiveKeys?: string[]; targetOrg: string } }>(

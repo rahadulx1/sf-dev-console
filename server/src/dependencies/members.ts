@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { normalizeMetadataContent } from '../metadataNormalizer.js';
 import { groupMetadataFiles, stripUnpackagedWrapper } from '../orgDeployCompare.js';
+import type { Selection } from '../types.js';
 import type { MemberRef } from './graph.js';
 
 interface Contained {
@@ -61,4 +62,21 @@ export async function memberContent(root: string, ref: MemberRef, typeDirMap: Re
     content += `${name}\n${String(normalizeMetadataContent(file, await readFile(path.join(root, file))))}\n`;
   }
   return content;
+}
+
+/**
+ * The components a ticked row stands for. A row that is only the file around some selected
+ * members (an object holding selected fields) stands for those members, not for the whole of it.
+ */
+export function rowMembers(row: MemberRef & { files: string[] }, selections: Selection[]): MemberRef[] {
+  const asked = (type: string, name: string) => selections.some((s) => s.type === type && (s.members.includes(name) || s.members.includes('*')));
+  if (asked(row.type, row.fullName)) return [{ type: row.type, fullName: row.fullName }];
+  const files = new Set(row.files.map((file) => stripUnpackagedWrapper(file.split('/')).join('/')));
+  const members = selections.flatMap(({ type, members }) => {
+    const contained = CONTAINED[type];
+    // A wildcard names no members, so the file can only be deployed as itself.
+    if (!contained || members.includes('*')) return [];
+    return members.filter((fullName) => files.has(contained.file(fullName))).map((fullName) => ({ type, fullName }));
+  });
+  return members.length ? members : [{ type: row.type, fullName: row.fullName }];
 }
