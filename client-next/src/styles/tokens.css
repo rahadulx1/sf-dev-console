@@ -1,0 +1,106 @@
+/* From InoviOps apps/web (origin/dev), plus a dark theme for this app. */
+:root {
+  color-scheme: light;
+  --brand-charcoal: #1D252C;
+  --brand-yellow: #EEE04A;
+  --brand-purple: #6A5EFC;
+  --brand-purple-alt: #796FEC;
+  --brand-gray: #B0B3B2;
+  --brand-white: #FFFFFF;
+  --brand-soft-gray: #F5F5F5;
+
+  --color-primary: var(--brand-purple);
+  --color-primary-hover: #5548D6;
+  --color-on-primary: #FFFFFF;
+  --color-accent: var(--brand-yellow);
+  --color-on-accent: var(--brand-charcoal);
+  --color-canvas: var(--brand-soft-gray);
+  --color-surface: var(--brand-white);
+  --color-text: var(--brand-charcoal);
+  --color-text-secondary: #53616D;
+  --color-border: #D9DEE3;
+  --color-control-border: #727E89;
+  --color-focus: #5548D6;
+  --color-link: var(--color-primary-hover);
+  --color-sidebar: var(--brand-charcoal);
+  --color-sidebar-text: #FFFFFF;
+  --color-sidebar-muted: #CED4DA;
+  --color-sidebar-active: #343E48;
+
+  --status-success-text: #166534;
+  --status-success-bg: #DCFCE7;
+  --status-danger-text: #991B1B;
+  --status-danger-bg: #FEE2E2;
+  --status-danger-solid: #B91C1C;
+  --status-warning-text: #854D0E;
+  --status-warning-bg: #FEF3C7;
+  --status-info-text: #1E40AF;
+  --status-info-bg: #DBEAFE;
+  --status-neutral-text: #374151;
+  --status-neutral-bg: #F3F4F6;
+  --status-running-text: #4338CA;
+  --status-running-bg: #EDE9FE;
+
+  --font-ui: "Inter Variable", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-page: 1.625rem;
+  --line-height: 1.5;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgb(29 37 44 / 8%);
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 64px;
+  --header-height: 64px;
+  --control-height: 40px;
+}
+
+/* InoviOps is light only. These values are derived from its charcoal, purple and yellow. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #12171C;
+  --color-surface: var(--brand-charcoal);
+  --color-text: #F5F5F5;
+  --color-text-secondary: #B4BEC8;
+  --color-border: #36414C;
+  --color-control-border: #7D8995;
+  --color-focus: var(--brand-yellow);
+  --color-link: #ABA4FF;
+  --color-sidebar: #161D23;
+  --color-sidebar-active: #2C363F;
+
+  --status-success-text: #86EFAC;
+  --status-success-bg: #14321F;
+  --status-danger-text: #FCA5A5;
+  --status-danger-bg: #3B1A1A;
+  --status-warning-text: #FDE68A;
+  --status-warning-bg: #3A2E10;
+  --status-info-text: #93C5FD;
+  --status-info-bg: #17294A;
+  --status-neutral-text: #E5E7EB;
+  --status-neutral-bg: #2C363F;
+  --status-running-text: #C7D2FE;
+  --status-running-bg: #2A2760;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);
+}
