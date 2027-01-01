@@ -5,7 +5,7 @@ import { test, expect, open } from './app';
 test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
 
 for (const theme of ['dark', 'light']) {
-  for (const hash of ['overview', 'capabilities', 'packages', 'org', 'limits', 'activities', 'history', 'saved', 'metadata', 'objects/Account', 'query', 'inspector', 'apex', 'tests', 'logs']) {
+  for (const hash of ['overview', 'capabilities', 'packages', 'org', 'limits', 'activities', 'history', 'saved', 'metadata', 'objects/Account', 'query', 'inspector', 'apex', 'tests', 'logs', 'editor']) {
     test(`${hash} text meets WCAG AA contrast in the ${theme} theme`, async ({ page, app }) => {
       await page.addInitScript((value) => localStorage.setItem('sf-theme', value), theme);
       await open(page, app, hash);

@@ -17,7 +17,7 @@ const LOADERS: Record<PageKey, () => Promise<{ default: Component }>> = {
   query: () => import('@/modules/query/QueryPage.vue'),
   inspector: () => import('@/modules/inspector/InspectorPage.vue'),
   apex: () => import('@/modules/apex/ApexPage.vue'),
-  editor: notPorted,
+  editor: () => import('@/modules/editor/EditorPage.vue'),
   tests: () => import('@/modules/tests/TestsPage.vue'),
   logs: () => import('@/modules/logs/LogsPage.vue'),
   org: () => import('@/modules/org/OrgPage.vue'),

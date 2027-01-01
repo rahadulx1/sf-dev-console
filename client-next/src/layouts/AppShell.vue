@@ -23,8 +23,10 @@ const definition = computed(() => pageDef(route.name));
 const drawer = ref(false);
 const palette = ref(false);
 const failure = ref<Error>();
-// These two pages draw their own heading.
-const ownHeading = computed(() => ['overview', 'capabilities'].includes(definition.value.key));
+// These pages draw their own heading, or have no room for one.
+const ownHeading = computed(() => ['overview', 'capabilities', 'editor'].includes(definition.value.key));
+// The editor takes the whole workspace rather than a centred, scrolling column.
+const fullHeight = computed(() => definition.value.key === 'editor');
 const nextTheme = computed(() => `Switch to ${theme.theme === 'dark' ? 'light' : 'dark'} theme`);
 
 useHotkey('k', () => (palette.value = !palette.value));
@@ -93,8 +95,8 @@ const idle = (next: () => void) => setTimeout(next, 300);
         </div>
       </header>
 
-      <main class="flex-1 overflow-auto p-4 lg:p-6" :aria-label="`${definition.label} workspace`">
-        <div class="mx-auto flex max-w-[1360px] flex-col gap-4">
+      <main class="min-h-0 flex-1 overflow-auto p-4 lg:p-6" :aria-label="`${definition.label} workspace`">
+        <div class="mx-auto flex flex-col gap-4" :class="fullHeight ? 'h-full' : 'max-w-[1360px]'">
           <header v-if="!ownHeading">
             <h1 class="text-[length:var(--text-page)]">{{ definition.label }}</h1>
             <p class="text-muted">{{ definition.description }}</p>

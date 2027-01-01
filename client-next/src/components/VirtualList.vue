@@ -6,7 +6,7 @@ import { computed, ref, watch } from 'vue';
  * hold thousands of components, and rendering every checkbox made search feel frozen.
  * Below `threshold` items everything renders normally, so short lists keep native behaviour.
  */
-const props = withDefaults(defineProps<{ items: T[]; itemHeight: number; height: number; overscan?: number; threshold?: number }>(), {
+const props = withDefaults(defineProps<{ items: T[]; itemHeight: number; height: number; overscan?: number; threshold?: number; resetKey?: string }>(), {
   overscan: 8,
   threshold: 60,
 });
@@ -22,9 +22,10 @@ const end = computed(() =>
     : props.items.length,
 );
 
-// A new list (a different type expanded, or a new search) starts from the top.
+// A new list (a different type expanded, or a new search) starts from the top. Lists whose rows
+// expand in place pass a `resetKey`, so that expanding one does not lose the scroll position.
 watch(
-  () => props.items,
+  () => props.resetKey ?? props.items,
   () => {
     scrollTop.value = 0;
     if (container.value) container.value.scrollTop = 0;

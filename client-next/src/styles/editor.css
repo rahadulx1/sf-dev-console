@@ -1,0 +1,88 @@
+/*
+ * The code editor keeps the React app's dark syntax palette in both themes, so the roles that
+ * `editorTheme.ts` and `searchPanel.ts` read are defined here, on the editor itself.
+ */
+.code-editor-host {
+  --editor-bg: #080d13;
+  --editor-line: #111c25;
+  --editor-gutter: #090f16;
+  --editor-gutter-text: #7d8ea0;
+  --editor-foreground: #d8e3ec;
+  --editor-comment: #6fa9a5;
+  --editor-keyword: #67e8f9;
+  --editor-literal: #f0b35a;
+  --editor-type: #2dd4bf;
+  --editor-function: #60a5fa;
+  --editor-selection: rgba(34, 211, 197, .22);
+  --editor-invalid: #f87171;
+  --editor-search-match: rgba(245, 158, 11, .24);
+  --editor-search-selected: rgba(34, 211, 197, .28);
+  --code-bg-elevated: #101923;
+  --code-border: #263746;
+  --code-text: #d8e3ec;
+  --accent-primary: #8b81ff;
+  --accent-primary-hover: #a59dff;
+  --accent-primary-soft: rgba(139, 129, 255, .18);
+  --text-muted: #9fb0c0;
+  --status-warning-border: rgba(245, 158, 11, .4);
+  --font-mono: var(--font-code);
+  --font-sans: var(--font-ui);
+  --s-3: 8px;
+  --shadow-2: 0 15px 44px rgba(0, 0, 0, .48);
+  height: 100%;
+  overflow: hidden;
+  background: var(--editor-bg);
+}
+.code-editor-host .cm-editor { height: 100%; }
+
+@layer components {
+  .code-editor-page { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 12px; height: 100%; min-height: 520px; }
+  .code-editor-page.is-zen { grid-template-columns: minmax(0, 1fr); }
+  .code-editor-sidebar, .code-editor-main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+  .code-editor-sidebar { gap: 6px; padding: 8px; }
+  .editor-section-head, .explorer-row { display: flex; align-items: center; gap: 5px; width: 100%; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+  .editor-section-head { min-height: 28px; padding: 0 4px; }
+  .explorer-row { height: 22px; padding: 0 4px; }
+  .editor-section-head:hover, .explorer-row:hover { background: var(--color-canvas); }
+  .explorer-component { position: relative; padding: 0; }
+  .explorer-component-main { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; height: 100%; padding: 0 4px; text-align: left; cursor: pointer; }
+  .explorer-component-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .explorer-actions { position: absolute; right: 0; display: flex; background: var(--color-canvas); opacity: 0; }
+  .explorer-component:hover .explorer-actions, .explorer-component:focus-within .explorer-actions, .explorer-component.is-open .explorer-actions { opacity: 1; }
+  .explorer-actions button { display: grid; place-items: center; width: 22px; height: 22px; cursor: pointer; }
+  .explorer-actions button:hover { background: var(--color-surface); }
+  .explorer-file { padding-left: 28px; font-family: var(--font-code); }
+  .explorer-file.is-active { background: var(--status-running-bg); color: var(--status-running-text); }
+
+  .file-chip { display: inline-flex; justify-content: center; width: 16px; flex: 0 0 auto; font-size: 9px; font-weight: 700; color: var(--color-text-secondary); }
+  [data-theme="dark"] .file-chip-apex, [data-theme="dark"] .file-chip-css { color: #60a5fa; }
+  [data-theme="dark"] .file-chip-trigger, [data-theme="dark"] .file-chip-vf { color: #2dd4bf; }
+  [data-theme="dark"] .file-chip-aura, [data-theme="dark"] .file-chip-xml { color: #a5b4fc; }
+  [data-theme="dark"] .file-chip-js { color: #facc15; }
+  [data-theme="dark"] .file-chip-html { color: #fb7185; }
+
+  .code-editor-tabbar { display: flex; flex-shrink: 0; overflow-x: auto; border-bottom: 1px solid var(--color-border); }
+  .code-editor-tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; font-size: var(--text-sm); white-space: nowrap; color: var(--color-text-secondary); border-bottom: 2px solid transparent; }
+  .code-editor-tab.is-active { color: var(--color-text); border-bottom-color: var(--color-primary); }
+  .dirty-dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--status-warning-text); }
+  .code-editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--color-border); }
+  .code-editor-body { flex: 1; min-height: 120px; overflow: hidden; }
+
+  .logs-panel { display: flex; flex-direction: column; flex: 0 0 auto; max-height: calc(100% - 120px); overflow: hidden; }
+  .logs-resize-handle { height: 6px; flex: 0 0 auto; cursor: ns-resize; touch-action: none; border-top: 1px solid var(--color-border); background: var(--color-canvas); }
+  .logs-panel.is-resizing, .logs-panel.is-resizing * { cursor: ns-resize; user-select: none; }
+  .logs-panel-head { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 10px; flex: 0 0 auto; border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); }
+  .logs-panel-head .link:disabled { opacity: .5; cursor: default; }
+  .logs-panel-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .log-row { display: flex; gap: 10px; height: 22px; padding: 0 10px; font-family: var(--font-code); font-size: var(--text-xs); line-height: 22px; white-space: nowrap; }
+  .log-kind { flex: 0 0 64px; font-weight: 700; }
+  .log-row-success .log-kind { color: var(--status-success-text); }
+  .log-row-error .log-kind, .log-row-error .log-message { color: var(--status-danger-text); }
+  .log-message { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .logs-reopen { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: 1px solid var(--color-border); font-size: var(--text-sm); cursor: pointer; }
+
+  @media (max-width: 900px) {
+    .code-editor-page { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .code-editor-body { height: 60vh; flex: none; }
+  }
+}
