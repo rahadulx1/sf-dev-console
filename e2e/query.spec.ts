@@ -1,4 +1,4 @@
-import { test, expect, open } from './app';
+import { test, expect, open, switchOrg } from './app';
 
 test('runs a query, then copies and downloads the rows', async ({ page, app, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -57,4 +57,20 @@ test('delete records needs confirmation', async ({ page, app }) => {
   await expect(page.getByText('1 record(s) deleted')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toHaveCount(0);
   expect(await app.callsTo('data delete record')).toHaveLength(1);
+});
+
+test('runs from the keyboard', async ({ page, app }) => {
+  await open(page, app, 'query');
+  await page.getByRole('textbox', { name: 'SOQL query' }).press('ControlOrMeta+Enter');
+  await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toBeVisible();
+});
+
+test('drops the rows of the org being left', async ({ page, app }) => {
+  // The React app keeps them on screen, where Delete would send their ids to the new org.
+  test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
+  await open(page, app, 'query');
+  await page.getByRole('button', { name: 'Run query' }).click();
+  await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toBeVisible();
+  await switchOrg(page, 'uat');
+  await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toHaveCount(0);
 });
