@@ -126,7 +126,10 @@ async function addMembers(refs: MemberRef[]) {
     destructive.value = new Set([...destructive.value].filter((key) => result.rows.some((row) => row.key === key && row.status === 'missing-source')));
     outcome.value = undefined;
     step.value = 'settings';
-    notify.success('Added to the deployment', refs.map((ref) => ref.fullName).join(', '));
+    const held = (ref: MemberRef) => result.rows.some((row) => row.sourceExists && rowHolds(row, ref));
+    const names = (list: MemberRef[]) => list.map((ref) => ref.fullName).join(', ');
+    if (refs.some(held)) notify.success('Added to the deployment', names(refs.filter(held)));
+    if (!refs.every(held)) notify.info(`Not found in ${before.sourceOrg}`, names(refs.filter((ref) => !held(ref))));
   } catch (error) {
     notify.error(error);
   } finally {
@@ -219,7 +222,7 @@ function restart() {
     @back="step = 'review'"
     @execute="runExecute"
   />
-  <ExecuteResultStep v-else-if="step === 'result' && outcome" :key="outcome.record.id" :record="outcome.record" :submit-response="outcome.response" @restart="restart" />
+  <ExecuteResultStep v-else-if="step === 'result' && outcome" :key="outcome.record.id" :record="outcome.record" :submit-response="outcome.response" :adding="adding" @restart="restart" @add="addMembers" />
 
   <HistoryPanel />
 </template>

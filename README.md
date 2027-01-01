@@ -28,6 +28,12 @@ A local, professional web interface for Salesforce CLI workflows. The Salesforce
 - Persistent navigation sidebar on wide windows, and a drawer on narrow ones
 - Top bar with the org switcher, connection status, commands, refresh, and theme
 
+## Dependencies in org-to-org deployments
+
+In **Org-to-org deploy**, the Settings step lists what your selection needs that the destination lacks or has in a different version, including what those items need in turn. Missing items start ticked; different ones do not, because deploying them overwrites the destination. **Add and continue** puts the ticked items in the same deployment. A failed validation that names a missing component offers to add it.
+
+The list comes from Salesforce's `MetadataComponentDependency` (a beta Tooling API object) and a scan of the source for Apex imports. It is not guaranteed complete: Salesforce does not record every kind of reference, returns at most 2,000 rows per query and leaves out reports. Apex test classes are not chosen for you.
+
 ## Interface
 
 - Dark and light themes; dark is used on first run and the choice is remembered

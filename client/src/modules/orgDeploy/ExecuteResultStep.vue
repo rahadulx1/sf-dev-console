@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { RotateCcw } from '@lucide/vue';
+import { Plus, RotateCcw } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import AppCallout from '@/components/AppCallout.vue';
 import PanelCard from '@/components/PanelCard.vue';
 import { useNotify } from '@/composables/useNotify';
 import { invalidate } from '@/composables/useResource';
 import { api, errorMessage } from '@/lib/api';
 import { dateTime } from '@/lib/format';
-import type { OrgDeployRecord } from '@/lib/types';
+import type { MemberRef, OrgDeployRecord } from '@/lib/types';
+import { missingFromFailures } from './missing';
 
-const props = defineProps<{ record: OrgDeployRecord; submitResponse: any }>();
-defineEmits<{ restart: [] }>();
+const props = defineProps<{ record: OrgDeployRecord; submitResponse: any; adding: boolean }>();
+defineEmits<{ restart: []; add: [refs: MemberRef[]] }>();
 
 const POLL_MS = 4000;
 const PENDING = new Set(['Pending', 'InProgress', 'Queued', 'Canceling']);
@@ -103,6 +105,7 @@ async function quickDeploy() {
 
 const list = (value: unknown): any[] => (!value ? [] : Array.isArray(value) ? value : [value]);
 const testFailures = computed(() => list(report.value?.details?.runTestResult?.failures));
+const absent = computed(() => (status.value === 'failed' ? missingFromFailures(list(report.value?.details?.componentFailures)) : []));
 const facts = computed(() => [
   ['Components', `${report.value?.numberComponentsDeployed ?? '—'} / ${report.value?.numberComponentsTotal ?? props.record.componentCount}`],
   ['Component errors', report.value?.numberComponentErrors ?? 0],
@@ -135,6 +138,13 @@ const tables = computed(() =>
     <dl class="facts">
       <template v-for="[label, value] in facts" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></template>
     </dl>
+
+    <AppCallout v-if="absent.length" tone="accent" :icon="Plus" title="The destination is missing something">
+      Salesforce could not find {{ absent.map((ref) => `${ref.type} ${ref.fullName}`).join(', ') }}. Adding it does not submit anything.
+      <div class="mt-2">
+        <Button :loading="adding" :disabled="adding" @click="$emit('add', absent)">Add {{ absent.map((ref) => ref.fullName).join(', ') }} and review</Button>
+      </div>
+    </AppCallout>
 
     <div class="flex gap-2">
       <Button v-if="status === 'running' && jobId" severity="danger" outlined :disabled="busy" @click="cancel">Cancel job</Button>

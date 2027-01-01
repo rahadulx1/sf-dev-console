@@ -187,3 +187,17 @@ test('a dependency list made for an earlier selection is not shown', async ({ pa
   await expect(page.getByText('No missing or different dependencies found')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /AccountHelper/ })).toHaveCount(0);
 });
+
+test('a failed validation offers the component it names', async ({ page, app }) => {
+  await writeFile(path.join(app.home, 'control.json'), '{"validationFails":true}');
+  await compareCard(page, app);
+  await toSettings(page);
+  await page.getByRole('button', { name: 'Run validation' }).click();
+  await page.getByRole('button', { name: 'Add AccountHelper and review' }).click({ timeout: 15_000 });
+
+  await expect(page.getByText('Added to the deployment')).toBeVisible();
+  await page.getByRole('button', { name: 'Run preview' }).click();
+  await expect(page.locator('pre')).toContainText('<members>AccountHelper</members>');
+  // Adding is all it does: submitting again is the user's decision.
+  expect(await deploys(app)).toHaveLength(1);
+});

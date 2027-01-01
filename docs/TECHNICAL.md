@@ -267,6 +267,7 @@ All routes are under `/api`. Errors return `{ error, details? }`; CLI failures u
 | `GET /deploy/:org/:id` | Deployment report |
 | `POST /org-deploy/compare`, `/preview`, `/deploy` (all under `/org-deploy/`) | Org-to-org |
 | `GET /org-deploy/:id/diff` | Component diff |
+| `POST /org-deploy/:id/dependencies` | Missing and different dependencies of the ticked components |
 | `GET /org-deploy/history`, `PATCH /org-deploy/history/:localId` | History |
 | `POST /orgs/:org/editor/open`, `/create`, `/files`, `/rename`, `/delete` (all under `/editor/`) | Editor operations |
 | `GET, PUT /orgs/:org/editor/file` | Read or save a file |

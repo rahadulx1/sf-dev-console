@@ -106,7 +106,15 @@ function retrieve() {
   return {};
 }
 
-const report = () => ({
+// `validationFails` makes the report name a class the destination does not have.
+const report = () => control().validationFails ? {
+  id: flags['job-id'],
+  done: true,
+  success: false,
+  status: 'Failed',
+  numberComponentErrors: 1,
+  details: { componentFailures: [{ componentType: 'LightningComponentBundle', fullName: 'accountCard', problem: 'Invalid type: AccountHelper' }] },
+} : ({
   id: flags['job-id'],
   done: true,
   success: true,
