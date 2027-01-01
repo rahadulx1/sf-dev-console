@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, copyFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { rowMembers } from './dependencies/members.js';
 import { buildManifest } from './manifest.js';
 import { normalizeMetadataContent } from './metadataNormalizer.js';
 import type { Selection } from './types.js';
@@ -235,15 +236,17 @@ export async function buildDeployScope(
   selectedKeys: Set<string>,
   destDir: string,
   destructiveKeys: Set<string> = new Set(),
+  selections: Selection[] = [],
 ): Promise<number> {
   await mkdir(destDir, { recursive: true });
   let copied = 0;
   const membersByType = new Map<string, Set<string>>();
   for (const group of groups) {
     if (!selectedKeys.has(group.key) || destructiveKeys.has(group.key)) continue;
-    const members = membersByType.get(group.type) ?? new Set<string>();
-    members.add(group.fullName);
-    membersByType.set(group.type, members);
+    // A file holding only some selected members is named by those members, not as a whole.
+    for (const { type, fullName } of rowMembers(group, selections)) {
+      membersByType.set(type, (membersByType.get(type) ?? new Set<string>()).add(fullName));
+    }
     for (const file of group.files) {
       const clean = stripUnpackagedWrapper(file.split('/')).join('/');
       if (!clean || clean.toLowerCase() === 'package.xml') continue;
@@ -254,8 +257,8 @@ export async function buildDeployScope(
       copied++;
     }
   }
-  const selections: Selection[] = [...membersByType.entries()].map(([type, members]) => ({ type, members: [...members] }));
-  await writeFile(path.join(destDir, 'package.xml'), buildManifest(selections));
+  const manifest: Selection[] = [...membersByType.entries()].map(([type, members]) => ({ type, members: [...members] }));
+  await writeFile(path.join(destDir, 'package.xml'), buildManifest(manifest));
   const destructiveSelections: Selection[] = [];
   const destructiveByType = new Map<string, Set<string>>();
   for (const group of groups) {

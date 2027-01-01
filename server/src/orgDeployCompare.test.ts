@@ -281,3 +281,28 @@ test('command builders produce the expected shape', () => {
     '--test-level', 'NoTestRun', '--async',
   ]);
 });
+
+test('lists the requested field, not the whole object', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'sf-scope-'));
+  try {
+    const source = path.join(dir, 'source');
+    await mkdir(path.join(source, 'unpackaged/objects'), { recursive: true });
+    await writeFile(path.join(source, 'unpackaged/objects/Account.object'), '<CustomObject><fields><fullName>Tier__c</fullName></fields></CustomObject>');
+    const rows = [{ key: 'objects/Account', type: 'CustomObject', fullName: 'Account', files: ['unpackaged/objects/Account.object'], sourceExists: true, targetExists: true, status: 'changed' as const }];
+    const keys = new Set(['objects/Account']);
+    const manifest = async (name: string, selections: { type: string; members: string[] }[]) => {
+      await buildDeployScope(source, rows, keys, path.join(dir, name), new Set(), selections);
+      return readFile(path.join(dir, name, 'package.xml'), 'utf8');
+    };
+
+    const field = await manifest('field', [{ type: 'CustomField', members: ['Account.Tier__c'] }]);
+    assert.match(field, /<name>CustomField<\/name>/);
+    assert.match(field, /<members>Account\.Tier__c<\/members>/);
+    assert.doesNotMatch(field, /CustomObject/);
+
+    const object = await manifest('object', [{ type: 'CustomObject', members: ['Account'] }, { type: 'CustomField', members: ['Account.Tier__c'] }]);
+    assert.match(object, /<name>CustomObject<\/name>/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

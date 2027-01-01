@@ -315,7 +315,7 @@ export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?
       if (!selectedKeys.size) throw new Error('Select at least one reviewed component or explicit deletion');
       const rows = comparison.rows.filter((row) => selectedKeys.has(row.key));
       const scopeDir = path.join(comparison.baseDir, `preview-${randomUUID()}`);
-      await buildDeployScope(comparison.sourceDir, rows, selectedKeys, scopeDir, destructiveKeys);
+      await buildDeployScope(comparison.sourceDir, rows, selectedKeys, scopeDir, destructiveKeys, comparison.selections);
       const packageXml = await readFile(path.join(scopeDir, 'package.xml'), 'utf8');
       let destructiveChangesPost: string | undefined;
       try {
@@ -374,7 +374,7 @@ export async function orgDeployRoutes(app: FastifyInstance, opts: { cliOverride?
     const opId = randomUUID();
     const scopeDir = path.join(comparison.baseDir, `deploy-${opId}`);
     await mkdir(scopeDir, { recursive: true });
-    await buildDeployScope(comparison.sourceDir, selectedRows, selectedKeys, scopeDir, destructiveKeys);
+    await buildDeployScope(comparison.sourceDir, selectedRows, selectedKeys, scopeDir, destructiveKeys, comparison.selections);
 
     let targetIsSandbox = false;
     if (mode === 'validate') {
