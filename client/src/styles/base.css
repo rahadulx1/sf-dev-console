@@ -73,7 +73,8 @@
   .facts dd { min-width: 0; overflow-wrap: anywhere; }
 
   .card > .p-datatable { border-radius: inherit; overflow: hidden; }
-  .p-datatable-thead > tr > th { font-size: var(--text-sm); white-space: nowrap; }
+  .p-datatable-thead > tr > th { font-size: var(--text-sm); white-space: nowrap; color: var(--color-text-secondary); background: var(--color-surface); padding: 0.75rem 1rem; }
+  .p-datatable-tbody > tr > td { padding: 0.875rem 1rem; }
   .p-datatable-tbody > tr > td { font-size: 0.84375rem; }
   .p-datatable-tbody > tr:last-child > td { border-bottom: 0; }
 }
@@ -115,7 +116,7 @@
   .meter::-webkit-progress-value { background: var(--color-primary); }
   .meter::-moz-progress-bar { background: var(--color-primary); }
   .plain-table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--text-sm); }
-  .plain-table th, .plain-table td { padding: 8px 16px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+  .plain-table th, .plain-table td { padding: 12px 16px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
   .plain-table th { color: var(--color-text-secondary); font-weight: var(--weight-semibold); }
   .plain-table tr:last-child td { border-bottom: 0; }
 }
@@ -139,6 +140,8 @@
 }
 
 /* PrimeVue's own toast and link colours fail contrast, so both use the status and link tokens. */
+/* Quiet buttons beside a page title sit on the canvas, where the default grey is too faint. */
+#page-actions .p-button.p-button-text.p-button-secondary { color: var(--color-text); }
 .p-button.p-button-outlined.p-button-danger { color: var(--status-danger-text); border-color: var(--status-danger-text); }
 @layer components {
   .p-button.p-button-link, .p-button.p-button-link:hover, .p-button.p-button-link .p-button-label { color: var(--color-link); }

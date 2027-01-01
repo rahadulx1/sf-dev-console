@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
+import Column from 'primevue/column';
+import DataTable from 'primevue/datatable';
 import { PackageCheck, Trash2 } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -55,8 +58,9 @@ function load(set: SavedSet) {
 </script>
 
 <template>
-  <PanelCard title="Saved selections" description="Reusable metadata groups stored only on this device.">
-    <template #actions><span class="badge">{{ items.length }} saved</span></template>
+  <PageActions><span class="badge">{{ items.length }} saved</span></PageActions>
+
+  <PanelCard>
     <div class="flex flex-wrap gap-2">
       <InputText
         v-model="name"
@@ -75,20 +79,32 @@ function load(set: SavedSet) {
       first.
     </p>
 
-    <LoadingState v-if="sets.pending.value" label="Loading saved selections…" />
-    <div v-else-if="items.length">
-      <div v-for="set in items" :key="set.id" class="row-item">
-        <PackageCheck :size="18" aria-hidden="true" />
-        <div class="min-w-0 flex-1">
-          <b class="block truncate">{{ set.name }}</b>
-          <small class="hint">{{ componentCount(set) }} components · {{ dateTime(set.createdAt) }}</small>
-        </div>
-        <Button severity="secondary" label="Load" @click="load(set)" />
-        <Button severity="danger" text title="Delete selection" aria-label="Delete selection" @click="remove(set)">
-          <Trash2 :size="16" aria-hidden="true" />
-        </Button>
-      </div>
-    </div>
-    <EmptyState v-else :icon="PackageCheck" title="No saved selections" text="Select metadata, give the set a name, and save it for later." />
   </PanelCard>
+
+  <LoadingState v-if="sets.pending.value" label="Loading saved selections…" />
+  <div v-else class="card">
+    <DataTable v-if="items.length" :value="items" data-key="id" scrollable removable-sort>
+      <Column header="Name" field="name" sortable>
+        <template #body="{ data }"><b>{{ data.name }}</b></template>
+      </Column>
+      <Column header="Components">
+        <template #body="{ data }">{{ componentCount(data) }} components</template>
+      </Column>
+      <Column header="Saved" field="createdAt" sortable>
+        <template #body="{ data }">{{ dateTime(data.createdAt) }}</template>
+      </Column>
+      <Column>
+        <template #header><span class="sr-only">Actions</span></template>
+        <template #body="{ data }">
+          <div class="flex justify-end gap-2">
+            <Button severity="secondary" label="Load" @click="load(data)" />
+            <Button severity="danger" text title="Delete selection" aria-label="Delete selection" @click="remove(data)">
+              <Trash2 :size="16" aria-hidden="true" />
+            </Button>
+          </div>
+        </template>
+      </Column>
+    </DataTable>
+    <EmptyState v-else :icon="PackageCheck" title="No saved selections" text="Select metadata, give the set a name, and save it for later." />
+  </div>
 </template>

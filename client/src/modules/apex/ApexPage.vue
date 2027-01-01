@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { Check, Code2, Copy, Play, X } from '@lucide/vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
@@ -85,11 +86,12 @@ const copyError = () => void navigator.clipboard.writeText(fullError.value);
 </script>
 
 <template>
-  <PanelCard title="Anonymous Apex" description="Execute an Apex script through the local Salesforce CLI.">
-    <template #actions>
-      <span class="hint"><kbd>⌘↵</kbd> run</span>
-      <Button :loading="busy" :disabled="busy || !code.trim()" @click="run"><Play :size="16" aria-hidden="true" /> Execute</Button>
-    </template>
+  <PageActions>
+    <span class="hint"><kbd>⌘↵</kbd> run</span>
+    <Button :loading="busy" :disabled="busy || !code.trim()" @click="run"><Play :size="16" aria-hidden="true" /> Execute</Button>
+  </PageActions>
+
+  <PanelCard>
 
     <textarea v-model="code" class="code-input" rows="14" spellcheck="false" aria-label="Anonymous Apex" />
 

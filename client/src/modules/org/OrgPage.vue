@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { ExternalLink } from '@lucide/vue';
 import Button from 'primevue/button';
 import AppCallout from '@/components/AppCallout.vue';
@@ -31,11 +32,12 @@ async function open() {
 </script>
 
 <template>
-  <PanelCard title="Organization details" description="Safe, non-sensitive information reported by Salesforce CLI.">
-    <template #actions>
-      <StaleBar :updated-at="info.updatedAt.value" :refreshing="info.loading.value" @refresh="info.refresh" />
-      <Button @click="open"><ExternalLink :size="16" aria-hidden="true" /> Open Salesforce</Button>
-    </template>
+  <PageActions>
+    <StaleBar :updated-at="info.updatedAt.value" :refreshing="info.loading.value" @refresh="info.refresh" />
+    <Button @click="open"><ExternalLink :size="16" aria-hidden="true" /> Open Salesforce</Button>
+  </PageActions>
+
+  <PanelCard>
     <LoadingState v-if="info.pending.value" label="Loading org details…" />
     <AppCallout v-else-if="info.error.value" tone="danger" title="Could not read org details">{{ info.error.value.message }}</AppCallout>
     <dl v-else class="facts">

@@ -9,7 +9,7 @@ test('tracks a retrieval through to its ZIP download', async ({ page, app }) => 
   await page.getByRole('button', { name: 'Retrieve metadata' }).click();
   await goTo(page, 'history');
 
-  await expect(page.getByRole('main').getByText('dev metadata')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'dev', exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Download ZIP' }).click();
   expect((await download).suggestedFilename()).toBe('dev-metadata.zip');

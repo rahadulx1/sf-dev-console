@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { ScrollText } from '@lucide/vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
@@ -6,7 +7,6 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import AppPagination from '@/components/AppPagination.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import LoadingState from '@/components/LoadingState.vue';
-import PanelCard from '@/components/PanelCard.vue';
 import SearchInput from '@/components/SearchInput.vue';
 import StaleBar from '@/components/StaleBar.vue';
 import { useDebounced } from '@/composables/useDebounced';
@@ -62,17 +62,17 @@ const copy = () => void navigator.clipboard.writeText(body.value);
 </script>
 
 <template>
-  <PanelCard title="Debug logs" description="Inspect Apex execution logs without leaving the console.">
-    <template #actions>
-      <span class="badge">{{ items.length }} logs</span>
-      <StaleBar :updated-at="logs.updatedAt.value" :refreshing="logs.loading.value" @refresh="logs.refresh" />
-    </template>
-    <LoadingState v-if="logs.pending.value" label="Loading debug logs…" />
-    <p v-else-if="logs.error.value && !items.length" class="error-text" role="alert">{{ errorMessage(logs.error.value) }}</p>
-    <template v-else-if="items.length">
-      <SearchInput v-model="search" placeholder="Filter by user, operation, or status…" />
-      <div class="table-scroll">
-        <table class="plain-table data-grid">
+  <PageActions>
+    <span class="badge">{{ items.length }} logs</span>
+    <StaleBar :updated-at="logs.updatedAt.value" :refreshing="logs.loading.value" @refresh="logs.refresh" />
+  </PageActions>
+
+  <LoadingState v-if="logs.pending.value" label="Loading debug logs…" />
+  <p v-else-if="logs.error.value && !items.length" class="error-text" role="alert">{{ errorMessage(logs.error.value) }}</p>
+  <template v-else-if="items.length">
+    <SearchInput v-model="search" placeholder="Filter by user, operation, or status…" class="max-w-md" />
+    <div class="card overflow-x-auto">
+      <table class="plain-table data-grid">
           <thead>
             <tr><th>User</th><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Size</th><th><span class="sr-only">Open</span></th></tr>
           </thead>
@@ -87,12 +87,11 @@ const copy = () => void navigator.clipboard.writeText(body.value);
               <td><Button link class="!p-0" label="View" :loading="loading === (log.Id || log.id)" @click="view(log.Id || log.id)" /></td>
             </tr>
           </tbody>
-        </table>
-      </div>
-      <AppPagination v-model:page="page" v-model:size="size" :total="shown.length" />
-    </template>
-    <EmptyState v-else :icon="ScrollText" title="No debug logs" text="No Apex logs are currently available in this org." />
-  </PanelCard>
+      </table>
+    </div>
+    <AppPagination v-model:page="page" v-model:size="size" :total="shown.length" />
+  </template>
+  <div v-else class="card"><EmptyState :icon="ScrollText" title="No debug logs" text="No Apex logs are currently available in this org." /></div>
 
   <Dialog
     :visible="!!selected"

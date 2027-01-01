@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { Gauge } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -40,11 +41,12 @@ const tone = (ratio: number) => (ratio > 0.9 ? 'badge-danger' : ratio > 0.7 ? 'b
 </script>
 
 <template>
-  <PanelCard title="Org consumption" description="Current limits and remaining capacity reported by Salesforce.">
-    <template #actions>
-      <span class="badge">{{ rows.length }} limits</span>
-      <StaleBar :updated-at="limits.updatedAt.value" :refreshing="limits.loading.value" @refresh="limits.refresh" />
-    </template>
+  <PageActions>
+    <span class="badge">{{ rows.length }} limits</span>
+    <StaleBar :updated-at="limits.updatedAt.value" :refreshing="limits.loading.value" @refresh="limits.refresh" />
+  </PageActions>
+
+  <PanelCard>
     <LoadingState v-if="limits.pending.value" label="Loading API limits…" />
     <p v-else-if="limits.error.value && !rows.length" class="error-text" role="alert">{{ errorMessage(limits.error.value) }}</p>
     <template v-else-if="rows.length">

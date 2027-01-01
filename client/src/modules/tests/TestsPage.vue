@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { FlaskConical } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -54,10 +55,11 @@ async function run() {
 </script>
 
 <template>
-  <PanelCard title="Apex test runner" description="Run tests and collect code coverage from the active org.">
-    <template #actions>
-      <Button :loading="busy" :disabled="busy" @click="run"><FlaskConical :size="16" aria-hidden="true" /> Run tests</Button>
-    </template>
+  <PageActions>
+    <Button :loading="busy" :disabled="busy" @click="run"><FlaskConical :size="16" aria-hidden="true" /> Run tests</Button>
+  </PageActions>
+
+  <PanelCard>
 
     <div class="flex flex-wrap items-end gap-4">
       <div class="field min-w-64">

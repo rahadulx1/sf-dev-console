@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Cloud } from '@lucide/vue';
 import Select from 'primevue/select';
 import { computed } from 'vue';
+import EnvBadge from '@/components/EnvBadge.vue';
 import { orgIdOf } from '@/lib/types';
 import { useOrgStore } from '@/stores/org';
 
@@ -33,14 +33,13 @@ function choose(id: string) {
     option-value="id"
     aria-label="Switch active org"
     :title="`${store.orgId} · ${store.org?.username}`"
-    class="max-w-72"
+    class="min-w-0 max-w-72 shrink"
     @update:model-value="choose"
   >
     <template #value="{ value }">
-      <span class="flex items-center gap-2">
-        <Cloud :size="16" aria-hidden="true" />
+      <span class="flex min-w-0 items-center gap-2 sm:min-w-40 sm:gap-3">
         <b class="truncate">{{ value }}</b>
-        <span class="badge" :class="store.org?.isSandbox ? '' : 'badge-accent'">{{ store.org?.isSandbox ? 'Sandbox' : 'Production' }}</span>
+        <EnvBadge :sandbox="!!store.org?.isSandbox" />
       </span>
     </template>
     <template #option="{ option }">

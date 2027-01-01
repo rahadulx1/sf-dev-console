@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { ArrowRight, Boxes, Check, Search } from '@lucide/vue';
 import Button from 'primevue/button';
 import { computed, ref } from 'vue';
@@ -30,17 +31,13 @@ const activeGroup = computed(() => CAPABILITY_GROUPS.find((group) => group.title
 </script>
 
 <template>
-  <header class="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 class="text-[length:var(--text-page)]">Implemented capabilities</h1>
-      <p class="text-muted">Verified workflows currently available in SF Dev Console.</p>
-    </div>
+  <PageActions>
     <div class="flex gap-2" aria-label="Capability summary">
       <span class="badge">{{ CAPABILITY_TOTAL }} features</span>
       <span class="badge">{{ CAPABILITY_GROUPS.length }} modules</span>
       <span class="badge">18 workspaces</span>
     </div>
-  </header>
+  </PageActions>
 
   <div class="flex flex-wrap items-center gap-3">
     <SearchInput v-model="search" placeholder="Filter features, workflows, or tools…" class="min-w-72 flex-1" />

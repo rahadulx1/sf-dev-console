@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { Rocket, Search, ShieldCheck } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -85,8 +86,9 @@ async function job(kind: 'report' | 'quick' | 'cancel') {
 </script>
 
 <template>
-  <PanelCard title="Deployment workbench" description="Preview, validate, deploy, and monitor metadata from a local Salesforce project.">
-    <template #actions><span class="badge badge-danger">Org mutation</span></template>
+  <PageActions><span class="badge badge-danger">Org mutation</span></PageActions>
+
+  <PanelCard>
 
     <AppCallout tone="accent" title="Guarded deployment workflow">Paths must stay inside a valid Salesforce project.</AppCallout>
 

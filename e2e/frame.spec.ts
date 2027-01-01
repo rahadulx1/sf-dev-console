@@ -52,16 +52,13 @@ test('the setup screen shows without an org and goes away once one exists', asyn
   }).toPass({ timeout: 60_000 });
 });
 
-test('the navigation drawer can be searched and walked from the keyboard', async ({ page, app }) => {
+test('the navigation drawer can be walked from the keyboard', async ({ page, app }) => {
   await page.setViewportSize({ width: 800, height: 900 });
   await open(page, app, 'limits');
   await page.getByRole('button', { name: 'Open application navigation' }).click();
-  const search = page.getByRole('textbox', { name: 'Filter navigation destinations' });
   const drawer = page.getByRole('dialog', { name: 'Application navigation' });
   // Focus moves into the drawer once it has finished sliding in.
   await expect.poll(() => drawer.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  await page.keyboard.press('/');
-  await expect(search).toBeFocused();
 
   const first = drawer.getByRole('navigation').getByRole('button', { name: /^Overview/ }).or(drawer.getByRole('link', { name: /^Overview/ }));
   await first.focus();

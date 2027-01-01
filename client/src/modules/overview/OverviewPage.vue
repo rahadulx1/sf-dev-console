@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
+import EnvBadge from '@/components/EnvBadge.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Activity, Box, Code2, Database, ExternalLink, FileArchive, Gauge, Plus, Rocket, ScrollText, SearchCode, TestTube2 } from '@lucide/vue';
 import Button from 'primevue/button';
 import { computed, ref, type Component } from 'vue';
@@ -64,66 +67,66 @@ async function openOrg() {
 </script>
 
 <template>
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <span class="hint text-[length:var(--text-xs)] font-semibold uppercase">Salesforce org</span>
-        <h1 class="text-[length:var(--text-page)]">{{ store.orgId }}</h1>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button severity="secondary" @click="authorizing = true"><Plus :size="16" aria-hidden="true" /> Authorize new org</Button>
-        <Button @click="openOrg"><ExternalLink :size="16" aria-hidden="true" /> Open Salesforce</Button>
-      </div>
-    </div>
-    <div class="card-body flex flex-wrap gap-x-10 gap-y-3">
-      <div v-for="[label, value] in facts" :key="String(label)" class="min-w-0">
-        <span class="hint block text-[length:var(--text-xs)] uppercase">{{ label }}</span>
-        <b class="truncate" :class="{ mono: label === 'User' }">{{ value }}</b>
-      </div>
-    </div>
-  </section>
+  <PageActions>
+    <Button severity="secondary" @click="authorizing = true"><Plus :size="16" aria-hidden="true" /> Authorize new org</Button>
+    <Button @click="openOrg"><ExternalLink :size="16" aria-hidden="true" /> Open Salesforce</Button>
+  </PageActions>
 
   <UpdateCenter />
 
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-    <RouterLink v-for="[icon, title, text, page] in SHORTCUTS" :key="page" :to="`/${page}`" custom v-slot="{ navigate }">
-      <button type="button" class="tile" @click="navigate">
-        <component :is="icon" :size="20" class="mt-0.5 shrink-0 text-[color:var(--color-link)]" aria-hidden="true" />
-        <span><b>{{ title }}</b><small>{{ text }}</small></span>
-      </button>
-    </RouterLink>
-  </div>
+  <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+    <div class="flex min-w-0 flex-col gap-4">
+      <PanelCard title="Recent operations" description="Latest activity from this device.">
+        <template #actions><RouterLink to="/activities" class="link">View all</RouterLink></template>
+        <div v-if="recentActivities.length">
+          <StatusRow v-for="item in recentActivities" :key="item.id" :state="item.statusCode < 400 ? 'success' : 'failed'">
+            <b class="block">{{ friendlyOperation(item.operation) }}</b>
+            <small class="hint">{{ dateTime(item.createdAt) }}</small>
+            <template #end>
+              <span class="badge" :class="item.statusCode < 400 ? 'badge-success' : 'badge-danger'">{{ item.statusCode }}</span>
+            </template>
+          </StatusRow>
+        </div>
+        <EmptyState v-else :icon="Activity" title="No operations yet" text="Your recent local activity will appear here." />
+      </PanelCard>
 
-  <div class="grid gap-4 lg:grid-cols-2">
-    <PanelCard title="Recent operations" description="Latest activity from this device.">
-      <template #actions><RouterLink to="/activities" class="link">View all</RouterLink></template>
-      <div v-if="recentActivities.length">
-        <StatusRow v-for="item in recentActivities" :key="item.id" :state="item.statusCode < 400 ? 'success' : 'failed'">
-          <b class="block">{{ friendlyOperation(item.operation) }}</b>
-          <small class="hint">{{ dateTime(item.createdAt) }}</small>
-          <template #end>
-            <span class="badge" :class="item.statusCode < 400 ? 'badge-success' : 'badge-danger'">{{ item.statusCode }}</span>
-          </template>
-        </StatusRow>
-      </div>
-      <EmptyState v-else :icon="Activity" title="No operations yet" text="Your recent local activity will appear here." />
-    </PanelCard>
+      <PanelCard title="Recent retrievals" description="Metadata jobs and downloadable results.">
+        <template #actions><RouterLink to="/history" class="link">View all</RouterLink></template>
+        <div v-if="recentRetrievals.length">
+          <StatusRow v-for="item in recentRetrievals" :key="item.id" :state="item.status">
+            <b class="block">{{ item.orgLabel }} metadata</b>
+            <small class="hint">{{ item.componentCount }} selections · {{ dateTime(item.createdAt) }}</small>
+            <template #end><StatusBadge :status="item.status" /></template>
+          </StatusRow>
+        </div>
+        <EmptyState v-else :icon="FileArchive" title="No retrievals yet" text="Retrieved metadata jobs will appear here." />
+      </PanelCard>
+    </div>
 
-    <PanelCard title="Recent retrievals" description="Metadata jobs and downloadable results.">
-      <template #actions><RouterLink to="/history" class="link">View all</RouterLink></template>
-      <div v-if="recentRetrievals.length">
-        <StatusRow v-for="item in recentRetrievals" :key="item.id" :state="item.status">
-          <b class="block">{{ item.orgLabel }} metadata</b>
-          <small class="hint">{{ item.componentCount }} selections · {{ dateTime(item.createdAt) }}</small>
-          <template #end>
-            <span class="badge" :class="item.status === 'success' ? 'badge-success' : item.status === 'failed' ? 'badge-danger' : 'badge-accent'">
-              {{ item.status }}
-            </span>
+    <div class="flex min-w-0 flex-col gap-4">
+      <PanelCard title="Org">
+        <dl class="facts">
+          <template v-for="[label, value] in facts" :key="String(label)">
+            <dt>{{ label }}</dt>
+            <dd>
+              <EnvBadge v-if="label === 'Environment'" :sandbox="!!store.org?.isSandbox" />
+              <b v-else :class="{ mono: label === 'User' }">{{ value }}</b>
+            </dd>
           </template>
-        </StatusRow>
-      </div>
-      <EmptyState v-else :icon="FileArchive" title="No retrievals yet" text="Retrieved metadata jobs will appear here." />
-    </PanelCard>
+        </dl>
+      </PanelCard>
+
+      <PanelCard title="Go to">
+        <div>
+          <RouterLink v-for="[icon, title, text, page] in SHORTCUTS" :key="page" :to="`/${page}`" custom v-slot="{ navigate }">
+            <button type="button" class="row-item w-full cursor-pointer text-left" @click="navigate">
+              <component :is="icon" :size="19" class="shrink-0 text-[color:var(--color-link)]" aria-hidden="true" />
+              <span class="min-w-0"><b class="block">{{ title }}</b><small class="hint">{{ text }}</small></span>
+            </button>
+          </RouterLink>
+        </div>
+      </PanelCard>
+    </div>
   </div>
 
   <AppCallout tone="accent" title="Local by design">

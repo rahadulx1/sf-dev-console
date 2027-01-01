@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
 import { Pencil, Save, SearchCode } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
@@ -117,17 +118,18 @@ function cancel() {
 </script>
 
 <template>
-  <PanelCard title="Record inspector" description="Retrieve, review, and update fields permitted by Salesforce field-level security.">
-    <template #actions>
-      <Button v-if="record && !editing" severity="secondary" :disabled="!fields.length" @click="editing = true">
-        <Pencil :size="16" aria-hidden="true" /> Edit record
-      </Button>
-      <template v-if="editing">
-        <Button severity="secondary" label="Cancel" @click="cancel" />
-        <Button :loading="busy" @click="save"><Save :size="16" aria-hidden="true" /> Save changes</Button>
-      </template>
-      <Button :disabled="busy || !recordId.trim()" @click="inspect"><SearchCode :size="16" aria-hidden="true" /> Inspect</Button>
+  <PageActions>
+    <Button v-if="record && !editing" severity="secondary" :disabled="!fields.length" @click="editing = true">
+      <Pencil :size="16" aria-hidden="true" /> Edit record
+    </Button>
+    <template v-if="editing">
+      <Button severity="secondary" label="Cancel" @click="cancel" />
+      <Button :loading="busy" @click="save"><Save :size="16" aria-hidden="true" /> Save changes</Button>
     </template>
+    <Button :disabled="busy || !recordId.trim()" @click="inspect"><SearchCode :size="16" aria-hidden="true" /> Inspect</Button>
+  </PageActions>
+
+  <PanelCard>
 
     <div class="grid gap-3 sm:grid-cols-2">
       <div class="field">

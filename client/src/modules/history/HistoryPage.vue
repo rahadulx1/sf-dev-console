@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import PageActions from '@/components/PageActions.vue';
+import Column from 'primevue/column';
+import DataTable from 'primevue/datatable';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { FileArchive, History } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import EmptyState from '@/components/EmptyState.vue';
 import LoadingState from '@/components/LoadingState.vue';
-import PanelCard from '@/components/PanelCard.vue';
 import StaleBar from '@/components/StaleBar.vue';
-import StatusRow from '@/components/StatusRow.vue';
 import { useResource } from '@/composables/useResource';
 import { useTicker } from '@/composables/useTicker';
 import { api } from '@/lib/api';
@@ -32,29 +34,41 @@ watch(
 </script>
 
 <template>
-  <PanelCard title="Metadata retrievals" description="Jobs and downloadable output stored in your device workspace.">
-    <template #actions>
-      <span class="badge">{{ items.length }} jobs</span>
-      <StaleBar :updated-at="retrievals.updatedAt.value" :refreshing="retrievals.loading.value" @refresh="retrievals.refresh" />
-    </template>
-    <LoadingState v-if="retrievals.pending.value" label="Loading retrieval history…" />
-    <div v-else-if="items.length">
-      <StatusRow v-for="item in items" :key="item.id" :state="item.status">
-        <b class="block">{{ item.orgLabel }} metadata</b>
-        <small class="hint">
-          {{ dateTime(item.createdAt) }} · {{ item.componentCount }} selections{{ item.status === 'running' ? ` · running ${since(item.createdAt)}` : '' }}
-        </small>
-        <small v-if="item.error" class="error-text block">{{ item.error }}</small>
-        <template #end>
-          <span class="badge" :class="item.status === 'success' ? 'badge-success' : item.status === 'failed' ? 'badge-danger' : 'badge-accent'">
-            {{ item.status }}
-          </span>
-          <a v-if="item.status === 'success'" class="link flex items-center gap-1 whitespace-nowrap" :href="`/api/retrievals/${item.id}/download`">
+  <PageActions>
+    <span class="badge">{{ items.length }} jobs</span>
+    <StaleBar :updated-at="retrievals.updatedAt.value" :refreshing="retrievals.loading.value" @refresh="retrievals.refresh" />
+  </PageActions>
+
+  <LoadingState v-if="retrievals.pending.value" label="Loading retrieval history…" />
+  <div v-else class="card">
+    <DataTable v-if="items.length" :value="items" data-key="id" scrollable removable-sort>
+      <Column header="Org" field="orgLabel" sortable>
+        <template #body="{ data }"><b>{{ data.orgLabel }}</b></template>
+      </Column>
+      <Column header="Status" field="status" sortable>
+        <template #body="{ data }">
+          <StatusBadge :status="data.status" />
+          <small v-if="data.error" class="error-text mt-1 block">{{ data.error }}</small>
+        </template>
+      </Column>
+      <Column header="Selections" field="componentCount" sortable>
+        <template #body="{ data }"><span class="num">{{ data.componentCount }}</span></template>
+      </Column>
+      <Column header="Started" field="createdAt" sortable>
+        <template #body="{ data }">
+          {{ dateTime(data.createdAt) }}
+          <small v-if="data.status === 'running'" class="hint block">running {{ since(data.createdAt) }}</small>
+        </template>
+      </Column>
+      <Column>
+        <template #header><span class="sr-only">Result</span></template>
+        <template #body="{ data }">
+          <a v-if="data.status === 'success'" class="link flex items-center gap-1 whitespace-nowrap" :href="`/api/retrievals/${data.id}/download`">
             <FileArchive :size="15" aria-hidden="true" /> Download ZIP
           </a>
         </template>
-      </StatusRow>
-    </div>
+      </Column>
+    </DataTable>
     <EmptyState v-else :icon="History" title="No retrievals yet" text="Metadata retrieval jobs you start will appear here." />
-  </PanelCard>
+  </div>
 </template>
