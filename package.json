@@ -24,9 +24,12 @@
     "dist:windows": "npm run build && electron-builder --win nsis --x64",
     "start": "npm run start -w @sf-console/server",
     "typecheck": "npm run typecheck -w @sf-console/server && npm run typecheck -w @sf-console/web",
-    "test": "npm run test -w @sf-console/server"
+    "test": "npm run test -w @sf-console/server",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "concurrently": "^9.2.0",
     "electron": "^39.2.7",
     "electron-builder": "^26.0.12",

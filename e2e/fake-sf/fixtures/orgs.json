@@ -1,0 +1,28 @@
+{
+  "dev": {
+    "alias": "dev",
+    "username": "dev@example.com",
+    "orgId": "00D000000000001AAA",
+    "instanceUrl": "https://dev.example.invalid",
+    "isSandbox": false,
+    "connectedStatus": "Connected",
+    "isDefaultUsername": true,
+    "apiVersion": "65.0",
+    "only": "DevOnly",
+    "packageName": "Dev Billing Package",
+    "limitName": "DailyApiRequests"
+  },
+  "uat": {
+    "alias": "uat",
+    "username": "uat@example.com",
+    "orgId": "00D000000000002AAA",
+    "instanceUrl": "https://uat.example.invalid",
+    "isSandbox": true,
+    "connectedStatus": "Connected",
+    "isDefaultUsername": false,
+    "apiVersion": "65.0",
+    "only": "UatOnly",
+    "packageName": "Uat Shipping Package",
+    "limitName": "DailyAsyncApexExecutions"
+  }
+}

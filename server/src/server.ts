@@ -76,7 +76,10 @@ await app.register(deployRoutes);
 await app.register(orgDeployRoutes);
 await app.register(editorRoutes);
 
-const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+// The browser tests point this at whichever web app they are checking.
+const webDist = process.env.SF_CONSOLE_WEB_DIST
+  ? path.resolve(process.env.SF_CONSOLE_WEB_DIST)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 try {
   await app.register(staticPlugin, { root: webDist });
   app.setNotFoundHandler((req, reply) =>
