@@ -124,3 +124,22 @@ export interface OrgDeployRecord {
   completedAt?: string;
   error?: string;
 }
+
+export interface MemberRef {
+  type: string;
+  fullName: string;
+}
+
+export interface DeploymentDependency extends MemberRef {
+  status: 'missing' | 'different';
+  /** `Type:fullName` of everything that refers to it. */
+  neededBy: string[];
+}
+
+export interface DependencyReport {
+  checked: boolean;
+  problem?: string;
+  truncated: boolean;
+  dependencies: DeploymentDependency[];
+  unavailable: { type: string; name: string; reason: string }[];
+}

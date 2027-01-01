@@ -29,3 +29,29 @@ for (const theme of ['dark', 'light']) {
     expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.failureSummary + ' ' + node.target))).toEqual([]);
   });
 }
+
+for (const theme of ['dark', 'light']) {
+  test(`the dependency list meets WCAG AA contrast in the ${theme} theme`, async ({ page, app }) => {
+    await page.addInitScript((value) => localStorage.setItem('sf-theme', value), theme);
+    await open(page, app, 'orgDeploy');
+    for (const [index, org] of ['dev', 'uat'].entries()) {
+      await page.getByRole('combobox', { name: 'Choose an authorized org' }).nth(index).click();
+      await page.getByRole('option', { name: new RegExp(`^${org}`) }).click();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+    }
+    await page.getByRole('button', { name: 'Continue to metadata' }).click();
+    await page.getByRole('button', { name: 'LightningComponentBundle', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'accountCard' }).check();
+    await page.getByRole('button', { name: 'Compare with target' }).click();
+    await page.getByRole('button', { name: 'Deployment settings' }).click();
+    await expect(page.getByRole('checkbox', { name: 'ApexClass AccountHelper' })).toBeChecked();
+    // Let the comparison toast finish fading in.
+    await page.waitForTimeout(600);
+    const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.failureSummary + ' ' + node.target))).toEqual([]);
+    if (process.env.SHOTS) {
+      await page.setViewportSize({ width: 1400, height: 1200 });
+      await page.screenshot({ path: `${process.env.SHOTS}/dependencies-${theme}.png` });
+    }
+  });
+}

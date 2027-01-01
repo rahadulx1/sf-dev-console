@@ -5,7 +5,9 @@ import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import AppCallout from '@/components/AppCallout.vue';
 import PanelCard from '@/components/PanelCard.vue';
-import type { CompareResult, TestLevel } from '@/lib/types';
+import type { CompareResult, MemberRef, TestLevel } from '@/lib/types';
+import { ref } from 'vue';
+import DependencyPanel from './DependencyPanel.vue';
 
 defineProps<{
   compare: CompareResult;
@@ -15,8 +17,12 @@ defineProps<{
   busy: boolean;
   previewBusy: boolean;
   preview: unknown;
+  keys: string[];
+  adding: boolean;
 }>();
-defineEmits<{ preview: []; back: []; execute: [] }>();
+defineEmits<{ preview: []; back: []; execute: []; add: [refs: MemberRef[]] }>();
+// Nothing is submitted before the list of what it depends on has been seen.
+const checking = ref(false);
 const mode = defineModel<'validate' | 'deploy'>('mode', { required: true });
 const testLevel = defineModel<TestLevel>('testLevel', { required: true });
 const tests = defineModel<string>('tests', { required: true });
@@ -52,6 +58,8 @@ const TEST_LEVELS = [
     <pre v-if="preview" class="code-block">{{ JSON.stringify(preview, null, 2) }}</pre>
   </PanelCard>
 
+  <DependencyPanel v-model:checking="checking" :compare-id="compare.id" :target-org="compare.targetOrg" :keys="keys" :adding="adding" @add="(refs) => $emit('add', refs)" />
+
   <PanelCard title="Mode" description="Validation never commits anything to the target org. Deployment does.">
     <div class="flex flex-wrap gap-2">
       <Button :severity="mode === 'validate' ? undefined : 'secondary'" :aria-pressed="mode === 'validate'" @click="mode = 'validate'">
@@ -79,11 +87,11 @@ const TEST_LEVELS = [
         <b class="block">Deploy to {{ compare.targetOrg }}</b>
         <small v-if="destructiveCount">This deployment will delete {{ destructiveCount }} target component{{ destructiveCount === 1 ? '' : 's' }}.</small>
       </div>
-      <Button severity="danger" :loading="busy" :disabled="busy" @click="$emit('execute')"><Rocket :size="16" aria-hidden="true" /> Deploy metadata</Button>
+      <Button severity="danger" :loading="busy" :disabled="busy || checking || adding" @click="$emit('execute')"><Rocket :size="16" aria-hidden="true" /> Deploy metadata</Button>
     </div>
     <AppCallout v-else tone="accent" title="Validation is non-mutating">
       This submits a check-only deployment to Salesforce. Nothing is saved to {{ compare.targetOrg }}.
-      <div class="mt-2"><Button :loading="busy" :disabled="busy" @click="$emit('execute')"><ShieldCheck :size="16" aria-hidden="true" /> Run validation</Button></div>
+      <div class="mt-2"><Button :loading="busy" :disabled="busy || checking || adding" @click="$emit('execute')"><ShieldCheck :size="16" aria-hidden="true" /> Run validation</Button></div>
     </AppCallout>
   </PanelCard>
 

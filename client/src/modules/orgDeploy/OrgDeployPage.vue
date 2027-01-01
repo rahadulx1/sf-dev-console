@@ -5,8 +5,9 @@ import { useNotify } from '@/composables/useNotify';
 import { invalidate } from '@/composables/useResource';
 import { useStored } from '@/composables/useStored';
 import { api } from '@/lib/api';
-import { orgIdOf, type CompareResult, type OrgDeployRecord, type Selection, type TestLevel } from '@/lib/types';
+import { orgIdOf, type CompareResult, type MemberRef, type OrgDeployRecord, type Selection, type TestLevel } from '@/lib/types';
 import { useOrgStore } from '@/stores/org';
+import { rowHolds, withMembers } from './additions';
 import CompareReviewStep from './CompareReviewStep.vue';
 import DeploySettingsStep from './DeploySettingsStep.vue';
 import ExecuteResultStep from './ExecuteResultStep.vue';
@@ -100,6 +101,39 @@ async function runCompare() {
   }
 }
 
+const adding = ref(false);
+
+/** Deploys `refs` with the current selection: compares again with them in it, keeping the other ticks. */
+async function addMembers(refs: MemberRef[]) {
+  const before = compare.value;
+  if (!before || adding.value || comparing.value) return;
+  adding.value = true;
+  try {
+    const wanted = withMembers(selections.value, refs);
+    const result = await api<CompareResult>('/org-deploy/compare', {
+      method: 'POST',
+      body: JSON.stringify({ sourceOrg: before.sourceOrg, targetOrg: before.targetOrg, selections: wanted }),
+    });
+    // The orgs or the comparison may have changed while this one was being retrieved.
+    if (compare.value !== before) return;
+    const known = new Set(before.rows.map((row) => row.key));
+    const ticks = result.rows.filter(
+      (row) => row.sourceExists && (selected.value.has(row.key) || !known.has(row.key) || refs.some((ref) => rowHolds(row, ref))),
+    );
+    selections.value = wanted;
+    compare.value = result;
+    selected.value = new Set(ticks.map((row) => row.key));
+    destructive.value = new Set([...destructive.value].filter((key) => result.rows.some((row) => row.key === key && row.status === 'missing-source')));
+    outcome.value = undefined;
+    step.value = 'settings';
+    notify.success('Added to the deployment', refs.map((ref) => ref.fullName).join(', '));
+  } catch (error) {
+    notify.error(error);
+  } finally {
+    adding.value = false;
+  }
+}
+
 async function runExecute() {
   if (!compare.value || executing.value) return;
   executing.value = true;
@@ -178,6 +212,9 @@ function restart() {
     :busy="executing"
     :preview-busy="previewing"
     :preview="preview"
+    :keys="[...selected]"
+    :adding="adding"
+    @add="addMembers"
     @preview="runPreview"
     @back="step = 'review'"
     @execute="runExecute"

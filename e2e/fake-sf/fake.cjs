@@ -66,6 +66,7 @@ const components = (type) =>
   ({
     ApexClass: ['AccountService', 'NewHelper', `${org.only}Class`],
     CustomObject: ['Account', `${org.only}__c`],
+    LightningComponentBundle: [`${org.only}LightningComponentBundle`, 'accountCard'],
   })[type] || [`${org.only}${type}`];
 
 function write(file, content) {
@@ -88,6 +89,19 @@ function retrieve() {
   const source = org.alias === 'dev';
   apex('AccountService', source ? "String origin = 'source';" : "String origin = 'target';");
   apex(source ? 'NewHelper' : 'LegacyHelper', 'Integer value = 1;');
+  // `accountCard` imports `AccountHelper`, which reads `Account.Tier__c`. Only dev has the last two,
+  // unless `dependencyDiffers` gives uat its own version of the class. Written only when asked for.
+  const manifest = fs.readFileSync(flags.manifest, 'utf8');
+  const asked = (member) => manifest.includes(`<members>${member}</members>`);
+  if (asked('accountCard') && source) {
+    const lwc = path.join(out, 'unpackaged', 'lwc', 'accountCard');
+    write(path.join(lwc, 'accountCard.js'), "import load from '@salesforce/apex/AccountHelper.load';\n");
+    write(path.join(lwc, 'accountCard.js-meta.xml'), '<?xml version="1.0"?>\n<LightningComponentBundle/>\n');
+  }
+  if (asked('AccountHelper') && (source || control().dependencyDiffers)) apex('AccountHelper', source ? 'Integer limit = 2;' : 'Integer limit = 1;');
+  if (asked('Account.Tier__c') && source) {
+    write(path.join(out, 'unpackaged', 'objects', 'Account.object'), '<CustomObject><fields><fullName>Tier__c</fullName><type>Text</type></fields></CustomObject>\n');
+  }
   write(path.join(out, 'unpackaged', 'package.xml'), '<Package/>\n');
   return {};
 }
@@ -118,6 +132,16 @@ const handlers = {
   'apex get log': () => [{ log: 'USER_DEBUG|[1]|DEBUG|hello from the log' }],
   'data query': () => {
     const query = String(flags.query || '');
+    if (/FROM MetadataComponentDependency/.test(query)) {
+      if (control().dependencyQueryFails) {
+        process.stdout.write(JSON.stringify({ status: 1, message: 'sObject type MetadataComponentDependency is not supported' }));
+        process.exit(1);
+      }
+      if (!query.includes("'accountCard'")) return { records: [] };
+      const needs = (id, type, name) => ({ MetadataComponentId: '0Rb000000000001', MetadataComponentType: 'LightningComponentBundle', MetadataComponentName: 'accountCard', RefMetadataComponentId: id, RefMetadataComponentType: type, RefMetadataComponentName: name, RefMetadataComponentNamespace: null });
+      return { records: [needs('01p000000000009', 'ApexClass', 'AccountHelper'), needs('00N000000000001', 'CustomField', 'Tier')] };
+    }
+    if (/FROM CustomField/.test(query)) return { records: [{ Id: '00N000000000001', DeveloperName: 'Tier', NamespacePrefix: null, TableEnumOrId: 'Account' }] };
     if (/count\(\)/i.test(query)) return { totalSize: 7, records: [] };
     if (/FROM Flow\b/i.test(query)) {
       return { records: [{ Id: '301000000000001', Definition: { DeveloperName: 'Welcome_Flow' }, MasterLabel: 'Welcome Flow', VersionNumber: 3, Status: 'Active', ProcessType: 'AutoLaunchedFlow', LastModifiedDate: '2026-05-01T00:00:00.000Z' }] };
@@ -135,6 +159,7 @@ const handlers = {
     metadataObjects: [
       { xmlName: 'ApexClass', directoryName: 'classes', suffix: 'cls' },
       { xmlName: 'CustomObject', directoryName: 'objects', suffix: 'object' },
+      { xmlName: 'LightningComponentBundle', directoryName: 'lwc' },
       { xmlName: 'Profile', directoryName: 'profiles', suffix: 'profile' },
     ],
   }),

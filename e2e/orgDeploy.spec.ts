@@ -114,3 +114,76 @@ test('a preview that arrives after the selection changed is not shown', async ({
   await expect(page.getByRole('button', { name: 'Run preview' })).toBeEnabled();
   await expect(page.getByText('"deletionCount"')).toHaveCount(0);
 });
+
+async function compareCard(page: Page, app: App) {
+  await open(page, app, 'orgDeploy');
+  await chooseOrg(page, 0, 'dev');
+  await chooseOrg(page, 1, 'uat');
+  await page.getByRole('button', { name: 'Continue to metadata' }).click();
+  await page.getByRole('button', { name: 'LightningComponentBundle', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'accountCard' }).check();
+  await page.getByRole('button', { name: 'Compare with target' }).click();
+  await expect(page.getByRole('row', { name: /accountCard/ })).toContainText('New');
+}
+
+const toSettings = (page: Page) => page.getByRole('button', { name: 'Deployment settings' }).click();
+const deploys = async (app: App) => [...(await app.callsTo('project deploy validate')), ...(await app.callsTo('project deploy start'))];
+
+test('asks for missing dependencies and deploys them together', async ({ page, app }) => {
+  await compareCard(page, app);
+  await toSettings(page);
+  await expect(page.getByText('Missing or different in uat (2)')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'ApexClass AccountHelper' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'CustomField Account.Tier__c' })).toBeChecked();
+  await expect(page.getByText('needed by LightningComponentBundle accountCard').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add and continue' }).click();
+  await expect(page.getByText('No missing or different dependencies found')).toBeVisible();
+  await page.getByRole('button', { name: 'Run preview' }).click();
+  await expect(page.locator('pre')).toContainText('<members>Account.Tier__c</members>');
+  await expect(page.locator('pre')).toContainText('<members>AccountHelper</members>');
+  await expect(page.locator('pre')).toContainText('<members>accountCard</members>');
+  expect(await deploys(app)).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Run validation' }).click();
+  await expect(page.getByText('Validation submitted')).toBeVisible();
+  expect(await deploys(app)).toHaveLength(1);
+});
+
+test('a dependency that differs starts unticked', async ({ page, app }) => {
+  await writeFile(path.join(app.home, 'control.json'), '{"dependencyDiffers":true}');
+  await compareCard(page, app);
+  await toSettings(page);
+  await expect(page.getByRole('checkbox', { name: 'ApexClass AccountHelper' })).not.toBeChecked();
+  await expect(page.getByText('Different', { exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'CustomField Account.Tier__c' })).toBeChecked();
+});
+
+test('says when the dependency check could not run', async ({ page, app }) => {
+  await writeFile(path.join(app.home, 'control.json'), '{"dependencyQueryFails":true}');
+  await compareCard(page, app);
+  await toSettings(page);
+  await expect(page.getByText(/The dependency check did not run/)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'ApexClass AccountHelper' })).toBeChecked();
+  await expect(page.getByText('No missing or different dependencies found')).toHaveCount(0);
+});
+
+test('a dependency list made for an earlier selection is not shown', async ({ page, app }) => {
+  await compareCard(page, app);
+  let delayed = false;
+  await page.route('**/api/org-deploy/*/dependencies', async (route) => {
+    if (delayed) return route.continue();
+    delayed = true;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => {});
+  });
+  await toSettings(page);
+  await page.getByRole('button', { name: 'Back to review' }).click();
+  await page.getByRole('checkbox', { name: 'Select accountCard' }).uncheck();
+  await page.getByRole('checkbox', { name: 'Select AccountService' }).check().catch(() => {});
+  await page.getByRole('checkbox', { name: 'Select NewHelper' }).check();
+  await toSettings(page);
+  await page.waitForTimeout(2000);
+  await expect(page.getByText('No missing or different dependencies found')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /AccountHelper/ })).toHaveCount(0);
+});

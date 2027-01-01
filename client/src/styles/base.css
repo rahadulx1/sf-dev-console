@@ -139,6 +139,7 @@
 }
 
 /* PrimeVue's own toast and link colours fail contrast, so both use the status and link tokens. */
+.p-button.p-button-outlined.p-button-danger { color: var(--status-danger-text); border-color: var(--status-danger-text); }
 @layer components {
   .p-button.p-button-link, .p-button.p-button-link:hover, .p-button.p-button-link .p-button-label { color: var(--color-link); }
 
