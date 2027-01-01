@@ -9,7 +9,7 @@ for (const theme of ['dark', 'light']) {
     test(`${hash} text meets WCAG AA contrast in the ${theme} theme`, async ({ page, app }) => {
       await page.addInitScript((value) => localStorage.setItem('sf-theme', value), theme);
       await open(page, app, hash);
-      await expect(page.getByRole('heading').first()).toBeVisible();
+      await expect(page.getByRole('main')).not.toBeEmpty();
       const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.failureSummary + ' ' + node.target))).toEqual([]);
     });

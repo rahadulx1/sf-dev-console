@@ -35,13 +35,18 @@ test('the setup screen appears without an org and goes away once one exists', as
   }).toPass({ timeout: 60_000 });
 });
 
-test('the navigation drawer and command palette reach other pages', async ({ page, app }) => {
+test('the navigation and command palette reach other pages', async ({ page, app }) => {
   await open(page, app);
 
-  await page.getByRole('button', { name: 'Open application navigation' }).click();
-  const drawer = page.getByRole('dialog', { name: 'Application navigation' });
-  await drawer.getByRole('textbox', { name: 'Filter navigation destinations' }).fill('packages');
-  await drawer.getByRole('button', { name: /Installed packages/ }).click();
+  // A drawer behind a menu button, or a sidebar that is always there.
+  const menu = page.getByRole('button', { name: 'Open application navigation' });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('textbox', { name: 'Filter navigation destinations' }).fill('packages');
+  const navigation = page.getByRole('navigation', { name: 'Workspaces' });
+  await navigation
+    .getByRole('button', { name: /Installed packages/ })
+    .or(navigation.getByRole('link', { name: /Installed packages/ }))
+    .click();
   await expect(page).toHaveURL(/#\/packages$/);
   await expect(page.getByRole('cell', { name: 'Dev Billing Package' })).toBeVisible();
 

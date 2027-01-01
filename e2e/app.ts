@@ -111,7 +111,7 @@ export const test = base.extend<{ app: App }>({
 /** Opens a page by its `#/` address and waits until the shell has an org. */
 export async function open(page: Page, app: App, hash = 'overview') {
   await page.goto(`${app.url}/#/${hash}`);
-  await expect(page.getByRole('button', { name: 'Open application navigation' })).toBeVisible();
+  await expect(page.getByRole('main')).toBeVisible();
 }
 
 /** Switches org through the command palette, without reloading the page. */
