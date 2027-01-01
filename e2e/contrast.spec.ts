@@ -5,11 +5,12 @@ import { test, expect, open } from './app';
 test.skip(process.env.E2E_APP !== 'next', 'Vue app only');
 
 for (const theme of ['dark', 'light']) {
-  for (const hash of ['overview', 'capabilities', 'packages']) {
+  for (const hash of ['overview', 'capabilities', 'packages', 'org', 'limits', 'activities', 'history', 'saved', 'metadata', 'objects/Account', 'query', 'inspector', 'apex', 'tests', 'logs']) {
     test(`${hash} text meets WCAG AA contrast in the ${theme} theme`, async ({ page, app }) => {
       await page.addInitScript((value) => localStorage.setItem('sf-theme', value), theme);
       await open(page, app, hash);
       await expect(page.getByRole('main')).not.toBeEmpty();
+      await expect(page.getByRole('main').getByRole('status')).toHaveCount(0);
       const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(result.violations.flatMap((violation) => violation.nodes.map((node) => node.failureSummary + ' ' + node.target))).toEqual([]);
     });

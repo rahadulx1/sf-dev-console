@@ -143,7 +143,11 @@ const handlers = {
   'project deploy report': report,
   'project deploy quick': () => ({ id: '0Af000000000004AAA', status: 'Pending' }),
   'project deploy cancel': () => ({ id: flags['job-id'], status: 'Canceling' }),
-  'apex run': () => ({ success: true, compiled: true, logs: `USER_DEBUG|[3]|DEBUG|ran against ${org.alias}` }),
+  // A script containing BROKEN fails to compile.
+  'apex run': () =>
+    stdin.includes('BROKEN')
+      ? { success: false, compiled: false, compileProblem: 'Variable does not exist: BROKEN', logs: '' }
+      : { success: true, compiled: true, logs: `USER_DEBUG|[3]|DEBUG|ran against ${org.alias}` },
   'apex run test': () => ({ summary: { outcome: 'Passed', testsRan: 3, passing: 3, failing: 0, skipped: 0, testRunCoverage: '84%' }, tests: [] }),
 };
 
