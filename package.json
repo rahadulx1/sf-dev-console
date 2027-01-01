@@ -7,6 +7,7 @@
   "author": "Rahadul",
   "workspaces": [
     "client",
+    "client-next",
     "server"
   ],
   "dependencies": {
@@ -23,8 +24,8 @@
     "dist:mac": "npm run build && electron-builder --mac dmg --arm64",
     "dist:windows": "npm run build && electron-builder --win nsis --x64",
     "start": "npm run start -w @sf-console/server",
-    "typecheck": "npm run typecheck -w @sf-console/server && npm run typecheck -w @sf-console/web",
-    "test": "npm run test -w @sf-console/server",
+    "typecheck": "npm run typecheck -w @sf-console/server && npm run typecheck -w @sf-console/web && npm run typecheck -w @sf-console/web-next",
+    "test": "npm run test -w @sf-console/server && npm run test -w @sf-console/web-next",
     "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
