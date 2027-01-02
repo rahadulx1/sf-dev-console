@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import PageActions from '@/components/PageActions.vue';
-import { FlaskConical } from '@lucide/vue';
+import { FlaskConical, TriangleAlert } from '@lucide/vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { computed, ref, shallowRef, watch } from 'vue';
+import AppCallout from '@/components/AppCallout.vue';
 import LoadingState from '@/components/LoadingState.vue';
 import PanelCard from '@/components/PanelCard.vue';
 import { useNotify } from '@/composables/useNotify';
 import { api } from '@/lib/api';
 import { useOrgStore } from '@/stores/org';
+import TestRuns from './TestRuns.vue';
 
 const LEVELS = [
   { value: 'RunLocalTests', label: 'Run local tests', description: 'Exclude tests from installed packages' },
@@ -24,6 +26,7 @@ const tests = ref('');
 const coverage = ref(true);
 const result = shallowRef<any>();
 const busy = ref(false);
+const running = ref(false);
 watch(() => store.orgId, () => (result.value = undefined));
 
 const summary = computed(() => result.value?.summary ?? {});
@@ -59,8 +62,11 @@ async function run() {
     <Button :loading="busy" :disabled="busy" @click="run"><FlaskConical :size="16" aria-hidden="true" /> Run tests</Button>
   </PageActions>
 
-  <PanelCard>
+  <AppCallout v-if="running" tone="accent" :icon="TriangleAlert" title="A test run is already going in this org">
+    Salesforce may reject a new run that includes tests still queued or running.
+  </AppCallout>
 
+  <PanelCard>
     <div class="flex flex-wrap items-end gap-4">
       <div class="field min-w-64">
         <span class="field-label">Test level</span>
@@ -88,4 +94,6 @@ async function run() {
       <pre class="code-block">{{ JSON.stringify(result, null, 2) }}</pre>
     </div>
   </PanelCard>
+
+  <TestRuns @active="running = $event" />
 </template>

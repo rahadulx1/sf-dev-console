@@ -35,7 +35,8 @@ app.setErrorHandler((error, _request, reply) => {
   });
 });
 
-const UNLOGGED = new Set(['/api/activities', '/api/system/status']);
+// Polled while a page is open, so recording them would push real operations out of the list.
+const UNLOGGED = new Set(['/api/activities', '/api/system/status', '/api/tests/runs']);
 app.addHook('onResponse', async (request, reply) => {
   if (!request.url.startsWith('/api/')) return;
   const operation = request.routeOptions.url || request.url.split('?')[0];

@@ -8,6 +8,9 @@ const props = defineProps<{ status: string }>();
 const look = computed(() => {
   const status = props.status.toLowerCase();
   if (status.startsWith('succe')) return { icon: CircleCheck, tone: 'badge-success', label: 'Succeeded' };
+  // An Apex test run's own words; its failures are counted separately.
+  if (status === 'completed') return { icon: CircleCheck, tone: 'badge-success', label: 'Completed' };
+  if (status === 'aborted') return { icon: Ban, tone: '', label: 'Aborted' };
   if (status.startsWith('fail')) return { icon: CircleX, tone: 'badge-danger', label: 'Failed' };
   if (/running|progress/.test(status)) return { icon: LoaderCircle, tone: 'badge-accent', label: 'Running' };
   if (status.startsWith('cancel')) return { icon: Ban, tone: '', label: 'Canceled' };

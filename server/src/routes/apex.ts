@@ -1,5 +1,23 @@
 import type { FastifyInstance } from 'fastify';
-import { cli, runOnce, safeOrg, sfApi } from './shared.js';
+import { cli, readFast, readSignal, runOnce, safeOrg, sfApi } from './shared.js';
+
+/** Every run the org records, whoever started it and from wherever. */
+const TEST_RUNS =
+  'SELECT Id, AsyncApexJobId, Status, StartTime, EndTime, ClassesEnqueued, ClassesCompleted, MethodsEnqueued, MethodsCompleted, MethodsFailed, User.Name ' +
+  'FROM ApexTestRunResult ORDER BY CreatedDate DESC LIMIT 10';
+const UNFINISHED = new Set(['Holding', 'Queued', 'Preparing', 'Processing']);
+
+const testRun = (record: any) => ({
+  id: record.Id,
+  jobId: record.AsyncApexJobId,
+  status: record.Status,
+  active: UNFINISHED.has(record.Status),
+  user: record.User?.Name ?? 'Unknown user',
+  startedAt: record.StartTime,
+  endedAt: record.EndTime,
+  classes: { done: record.ClassesCompleted ?? 0, total: record.ClassesEnqueued ?? 0 },
+  methods: { done: record.MethodsCompleted ?? 0, total: record.MethodsEnqueued ?? 0, failed: record.MethodsFailed ?? 0 },
+});
 
 export async function apexRoutes(app: FastifyInstance) {
   app.post<{ Body: { org: string; code: string } }>('/api/apex/execute', async (req) => {
@@ -16,6 +34,16 @@ export async function apexRoutes(app: FastifyInstance) {
       () => sfApi.executeAnonymous(org, req.body.code, { timeoutMs: 180_000 }),
       () => cli.execute(['apex', 'run', '--target-org', org], { stdin: req.body.code, timeoutMs: 180_000 }),
     );
+  });
+
+  app.get<{ Querystring: { org: string } }>('/api/tests/runs', async (req, reply) => {
+    const org = safeOrg(req.query.org);
+    const signal = readSignal(req, reply);
+    const result: any = await readFast(
+      () => sfApi.query(org, TEST_RUNS, { tooling: true, signal, timeoutMs: 60_000 }),
+      () => cli.execute(['data', 'query', '--query', TEST_RUNS, '--target-org', org, '--use-tooling-api'], { timeoutMs: 60_000, signal }),
+    );
+    return { runs: (result.records ?? []).map(testRun) };
   });
 
   app.post<{ Body: { org: string; testLevel: string; tests?: string[]; coverage?: boolean } }>('/api/tests', async (req) => {

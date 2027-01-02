@@ -70,3 +70,33 @@ test('with no token the CLI runs the Apex once', async () => {
   const result = await run(async () => new Response('', { status: 200 }), { token: false });
   assert.equal(result.cliRuns, 1);
 });
+
+test('test runs in the org are reported with their progress', async () => {
+  let asked = '';
+  const base = { Id: '05m1', AsyncApexJobId: '7071', StartTime: '2026-06-01T10:00:00.000+0000', EndTime: null, User: { Name: 'Grace' } };
+  authProvider.auth = async () => ({ username: 'u', accessToken: 't', instanceUrl: 'https://example.invalid', apiVersion: '65.0' });
+  globalThis.fetch = (async (url: string) => {
+    asked = decodeURIComponent(url);
+    return new Response(JSON.stringify({
+      done: true,
+      records: [
+        { ...base, Status: 'Processing', ClassesEnqueued: 20, ClassesCompleted: 5, MethodsEnqueued: 100, MethodsCompleted: 30, MethodsFailed: 4 },
+        { ...base, Status: 'Aborted', ClassesEnqueued: null, ClassesCompleted: null, MethodsEnqueued: null, MethodsCompleted: null, MethodsFailed: null, User: null },
+      ],
+    }), { status: 200 });
+  }) as typeof fetch;
+  const app = Fastify();
+  await app.register(apexRoutes);
+  const response = await app.inject({ method: 'GET', url: '/api/tests/runs?org=dev' });
+  await app.close();
+
+  assert.match(asked, /\/tooling\/query.*FROM ApexTestRunResult/);
+  const [first, second] = response.json().runs;
+  assert.deepEqual(first, {
+    id: '05m1', jobId: '7071', status: 'Processing', active: true, user: 'Grace',
+    startedAt: base.StartTime, endedAt: null,
+    classes: { done: 5, total: 20 }, methods: { done: 30, total: 100, failed: 4 },
+  });
+  assert.equal(second.active, false);
+  assert.deepEqual(second.methods, { done: 0, total: 0, failed: 0 });
+});

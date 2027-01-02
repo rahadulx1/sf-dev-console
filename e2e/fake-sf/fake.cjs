@@ -160,6 +160,15 @@ const handlers = {
       const needs = (id, type, name) => ({ MetadataComponentId: '0Rb000000000001', MetadataComponentType: 'LightningComponentBundle', MetadataComponentName: 'accountCard', RefMetadataComponentId: id, RefMetadataComponentType: type, RefMetadataComponentName: name, RefMetadataComponentNamespace: null });
       return { records: [needs('01p000000000009', 'ApexClass', 'AccountHelper'), needs('00N000000000001', 'CustomField', 'Tier')] };
     }
+    // `testRun` is the state of a run someone else started; `testRunsFail` refuses the query.
+    if (/FROM ApexTestRunResult/.test(query)) {
+      if (control().testRunsFail) {
+        process.stdout.write(JSON.stringify({ status: 1, message: 'sObject type ApexTestRunResult is not supported' }));
+        process.exit(1);
+      }
+      const run = control().testRun;
+      return { records: run ? [{ Id: '05m000000000001AAA', AsyncApexJobId: '707000000000001AAA', StartTime: '2026-06-01T10:00:00.000+0000', EndTime: null, User: { Name: 'Grace Hopper' }, ...run }] : [] };
+    }
     if (/count\(\)/i.test(query)) return { totalSize: 7, records: [] };
     if (/FROM Flow\b/i.test(query)) {
       return { records: [{ Id: '301000000000001', Definition: { DeveloperName: 'Welcome_Flow' }, MasterLabel: 'Welcome Flow', VersionNumber: 3, Status: 'Active', ProcessType: 'AutoLaunchedFlow', LastModifiedDate: '2026-05-01T00:00:00.000Z' }] };
