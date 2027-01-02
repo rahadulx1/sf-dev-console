@@ -183,7 +183,6 @@ const columns = computed(() => (records.value[0] ? Object.keys(records.value[0])
 const visible = computed(() => records.value.slice((page.value - 1) * size.value, page.value * size.value));
 const pageIds = computed(() => visible.value.map((record) => record.Id).filter(Boolean) as string[]);
 const pageSelected = computed(() => visible.value.length > 0 && visible.value.every((record) => selected.value.includes(record.Id)));
-const deletePhrase = computed(() => `DELETE ${selected.value.length} RECORDS FROM ${objectName.value}`);
 
 const summary = computed(() => {
   if (!result.value) return '';
@@ -218,7 +217,7 @@ async function copyRows() {
   notify.success('Copied for Excel', `${rows.length} rows as tab-separated values`);
 }
 
-async function deleteRecords(confirmation: string) {
+async function deleteRecords() {
   if (deleting.value) return;
   const org = store.orgId;
   const sobject = objectName.value;
@@ -226,7 +225,7 @@ async function deleteRecords(confirmation: string) {
   try {
     const response = await api<{ deleted: string[]; failed: { id: string; error: string }[] }>('/data/records/delete', {
       method: 'POST',
-      body: JSON.stringify({ org, sobject, recordIds: selected.value, confirmation, tooling: tooling.value }),
+      body: JSON.stringify({ org, sobject, recordIds: selected.value, tooling: tooling.value }),
     });
     if (org === store.orgId && result.value) {
       const gone = new Set(response.deleted);
@@ -337,14 +336,13 @@ async function deleteRecords(confirmation: string) {
     <EmptyState v-else :icon="Database" title="No records" text="The query completed without returning records." />
   </PanelCard>
   <p v-else class="hint flex items-center gap-1">
-    <Database :size="12" aria-hidden="true" /> Results appear here. Queries are read-only; deleting rows requires a typed confirmation.
+    <Database :size="12" aria-hidden="true" /> Results appear here. Queries are read-only; deleting rows asks for confirmation.
   </p>
 
   <ConfirmDialog
     v-if="confirming"
     :title="`Delete ${selected.length} ${objectName} record(s)`"
-    :phrase="deletePhrase"
-    description="This changes the Salesforce org and may trigger automation. Type the confirmation exactly:"
+    description="This changes the Salesforce org and may trigger automation."
     confirm-label="Delete records"
     :busy="deleting"
     @confirm="deleteRecords"

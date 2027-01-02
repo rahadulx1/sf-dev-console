@@ -62,15 +62,17 @@ test('deploy needs confirmation and runs once', async ({ page, app }) => {
   await expect(page.getByText('succeeded', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 });
 
-test('quick deploy of a validation to production needs its typed phrase', async ({ page, app }) => {
+test('quick deploy of a validation to production needs confirmation', async ({ page, app }) => {
   await compare(page, app);
   await page.getByRole('button', { name: 'Deployment settings' }).click();
   await page.getByRole('button', { name: 'Run validation' }).click();
 
   const quick = page.getByRole('button', { name: 'Quick deploy', exact: true });
-  await expect(quick).toBeDisabled({ timeout: 15_000 });
-  await page.getByPlaceholder('QUICK DEPLOY 0Af000000000001AAA').fill('QUICK DEPLOY 0Af000000000001AAA');
-  await quick.click();
+  await quick.click({ timeout: 15_000 });
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  expect(await app.callsTo('project deploy quick')).toHaveLength(0);
+  await dialog.getByRole('button', { name: 'Quick deploy' }).click();
   await expect(page.getByText('Quick deploy started')).toBeVisible();
   expect(await app.callsTo('project deploy quick')).toHaveLength(1);
 });

@@ -82,7 +82,7 @@ Editor details:
 - **Save & deploy** writes the file and deploys the whole component to the org.
 - Optional bundle files can be added (CSS for LWC; controller, helper, renderer, style, design, docs and SVG for Aura).
 - Rename deploys a copy under the new name, then deletes the original. References elsewhere in the org are not updated.
-- Rename and delete require a typed confirmation phrase.
+- Rename and delete ask for confirmation first.
 - **Backup** retrieves the component as a ZIP.
 
 ### Data and schema

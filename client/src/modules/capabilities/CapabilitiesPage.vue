@@ -107,6 +107,6 @@ const activeGroup = computed(() => CAPABILITY_GROUPS.find((group) => group.title
 
   <AppCallout title="Deliberate security boundary">
     Credentials remain in Salesforce CLI. There is no arbitrary terminal endpoint, raw token exposure, or automatic destructive deployment.
-    <span class="badge ml-2">CLI-owned auth</span> <span class="badge">Exact confirmations</span>
+    <span class="badge ml-2">CLI-owned auth</span> <span class="badge">Confirm before changes</span>
   </AppCallout>
 </template>

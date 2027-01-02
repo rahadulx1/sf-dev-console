@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Plus, RotateCcw } from '@lucide/vue';
 import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AppCallout from '@/components/AppCallout.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import PanelCard from '@/components/PanelCard.vue';
 import { useNotify } from '@/composables/useNotify';
 import { invalidate } from '@/composables/useResource';
@@ -25,7 +25,7 @@ const log = ref([{ at: Date.now(), text: `Submitted ${props.record.mode} job${pr
 const busy = ref(false);
 const showRaw = ref(false);
 const jobId = ref(props.record.jobId || '');
-const confirmation = ref('');
+const confirming = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 // Bumped whenever polling restarts or the step closes, so a late answer is ignored.
 let generation = 0;
@@ -79,20 +79,18 @@ async function cancel() {
   }
 }
 
-const phrase = computed(() => `QUICK DEPLOY ${jobId.value}`);
-
 async function quickDeploy() {
-  if (!jobId.value || busy.value || confirmation.value !== phrase.value) return;
+  if (!jobId.value || busy.value) return;
+  confirming.value = false;
   busy.value = true;
   try {
     const response = await api<any>('/deploy/quick', {
       method: 'POST',
-      body: JSON.stringify({ org: props.record.targetOrg, jobId: jobId.value, confirmation: confirmation.value }),
+      body: JSON.stringify({ org: props.record.targetOrg, jobId: jobId.value }),
     });
     jobId.value = response?.id || response?.jobId || jobId.value;
     report.value = response;
     status.value = 'running';
-    confirmation.value = '';
     note(`Quick deploy submitted as job ${jobId.value}`);
     notify.success('Quick deploy started', `Job ${jobId.value}`);
     startPolling();
@@ -127,6 +125,16 @@ const tables = computed(() =>
 </script>
 
 <template>
+  <ConfirmDialog
+    v-if="confirming"
+    title="Quick deploy"
+    :description="`This deploys the validated package to ${record.targetOrg} without rerunning tests.`"
+    confirm-label="Quick deploy"
+    :busy="busy"
+    @confirm="quickDeploy"
+    @close="confirming = false"
+  />
+
   <PanelCard
     :title="`${record.mode === 'deploy' ? 'Deployment' : 'Validation'} · ${record.sourceOrg} → ${record.targetOrg}`"
     :description="jobId ? `Job ${jobId}` : 'Submitted to Salesforce'"
@@ -154,10 +162,9 @@ const tables = computed(() =>
     <div v-if="status === 'succeeded' && record.mode === 'validate' && !record.targetIsSandbox && jobId" class="danger-zone">
       <div>
         <b class="block">Validation succeeded</b>
-        <small>Type <code>{{ phrase }}</code> to deploy this validated package without rerunning tests.</small>
+        <small>Deploy this validated package to {{ record.targetOrg }} without rerunning tests.</small>
       </div>
-      <InputText v-model="confirmation" class="mono min-w-80" :placeholder="phrase" aria-label="Quick deploy confirmation" spellcheck="false" />
-      <Button severity="danger" :disabled="busy || confirmation !== phrase" @click="quickDeploy">Quick deploy</Button>
+      <Button severity="danger" :disabled="busy" :loading="busy" @click="confirming = true">Quick deploy</Button>
     </div>
 
     <div>

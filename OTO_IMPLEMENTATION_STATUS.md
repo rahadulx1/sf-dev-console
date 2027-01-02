@@ -17,9 +17,9 @@ features from similarly named standalone utilities.
 | Field-level security inclusion | Implemented | CustomField comparisons retrieve and enforce related Profile/PermissionSet payloads |
 | Explicit destructive changes | Implemented | Target-only items are ignored by default and require explicit selection; post-destructive manifest generated |
 | Deployment preview | Implemented | Exact org-to-org package can be previewed with Salesforce CLI before execution |
-| Validation and test levels | Implemented | Validate/deploy modes, specified/local/all test settings and typed confirmation |
+| Validation and test levels | Implemented | Validate/deploy modes, specified/local/all test settings and confirmation |
 | Deployment monitor and cancellation | Implemented | Async report polling, progress counts, errors, tests and cancellation |
-| Quick deploy | Implemented | Successful org-to-org validation can be promoted with exact confirmation |
+| Quick deploy | Implemented | Successful org-to-org validation can be promoted after confirmation |
 | Results and local history | Implemented | Component/test/coverage failures, raw output, device-local run history |
 | Dependency engine | Partial | Apex, LWC and CustomField reference scanning plus FLS; Flow, Layout, FlexiPage and object relationship parsers remain |
 | Problem analyzer | Partial | Missing dependency and target-read warnings exist; a registry of deterministic rules and fixes remains |

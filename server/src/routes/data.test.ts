@@ -61,7 +61,7 @@ const update = (write: (url: string) => Promise<Response>, options?: { token: bo
 const remove = (ids: string[], write: (url: string) => Promise<Response>, options?: { token: boolean }) =>
   call(
     '/api/data/records/delete',
-    { org: 'dev', sobject: 'Account', recordIds: ids, confirmation: `DELETE ${ids.length} RECORDS FROM Account` },
+    { org: 'dev', sobject: 'Account', recordIds: ids },
     write,
     options,
   );

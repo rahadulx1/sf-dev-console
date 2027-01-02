@@ -73,7 +73,7 @@ export async function dataRoutes(app: FastifyInstance) {
     },
   );
 
-  app.post<{ Body: { org: string; sobject: string; recordIds: string[]; confirmation: string; tooling?: boolean } }>(
+  app.post<{ Body: { org: string; sobject: string; recordIds: string[]; tooling?: boolean } }>(
     '/api/data/records/delete',
     async (req) => {
       const org = safeOrg(req.body.org);
@@ -81,8 +81,6 @@ export async function dataRoutes(app: FastifyInstance) {
       const tooling = !!req.body.tooling;
       const recordIds = [...new Set(req.body.recordIds || [])].slice(0, 50).map((id) => safeId(id, 'record ID'));
       if (!recordIds.length) throw new Error('Select at least one record');
-      const expected = `DELETE ${recordIds.length} RECORDS FROM ${sobject}`;
-      if (req.body.confirmation !== expected) throw new Error(`Confirmation must exactly match: ${expected}`);
 
       const deleted: string[] = [];
       const failed: { id: string; error: string }[] = [];

@@ -31,15 +31,14 @@ test('opens source, keeps unsaved changes across tabs, and saves once', async ({
   expect(deploys[0].args).toContain('--metadata-dir');
 });
 
-test('deleting a component needs its typed confirmation', async ({ page, app }) => {
+test('deleting a component needs confirmation', async ({ page, app }) => {
   await open(page, app, 'editor');
   await page.getByRole('button', { name: /Apex Classes/ }).click();
   await page.getByRole('button', { name: 'Delete AccountService' }).click({ force: true });
 
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
   expect(await app.callsTo('project deploy start')).toHaveLength(0);
-  await dialog.getByRole('textbox').fill('DELETE AccountService');
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
 
   await expect(page.getByText('Deleted successfully.')).toBeVisible();
@@ -59,16 +58,16 @@ test('switching org does not lose unsaved changes silently', async ({ page, app 
   await expect(source(page)).toContainText('// draft');
 });
 
-test('renames a component to a new name, after its typed confirmation', async ({ page, app }) => {
+test('renames a component to a new name, after confirmation', async ({ page, app }) => {
   await open(page, app, 'editor');
   await page.getByRole('button', { name: /Apex Classes/ }).click();
   await page.getByRole('button', { name: 'Rename AccountService' }).click({ force: true });
 
   const dialog = page.getByRole('dialog');
   const rename = dialog.getByRole('button', { name: 'Rename', exact: true });
-  await dialog.getByRole('textbox', { name: 'New name' }).fill('BillingService');
   await expect(rename).toBeDisabled();
-  await dialog.getByRole('textbox', { name: 'Type RENAME AccountService' }).fill('RENAME AccountService');
+  await expect(dialog.getByRole('textbox')).toHaveCount(1);
+  await dialog.getByRole('textbox', { name: 'New name' }).fill('BillingService');
   await rename.click();
 
   await expect(page.getByText('Old component deleted.')).toBeVisible();

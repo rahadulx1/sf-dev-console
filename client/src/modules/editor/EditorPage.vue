@@ -204,7 +204,7 @@ function askRename(type: string, fullName: string) {
   renaming.value = { org: store.orgId, type, fullName };
 }
 
-async function renameComponent(confirmation: string) {
+async function renameComponent() {
   const target = renaming.value;
   if (!target || changing.value) return;
   const { org, type, fullName } = target;
@@ -213,7 +213,7 @@ async function renameComponent(confirmation: string) {
   try {
     const response = await api<Opened & { created: any; deleted: any }>(`${orgPath(org)}/editor/rename`, {
       method: 'POST',
-      body: JSON.stringify({ type, fullName, newFullName: newName.value, confirmation }),
+      body: JSON.stringify({ type, fullName, newFullName: newName.value }),
     });
     refreshList(org, type);
     forget(target);
@@ -231,14 +231,14 @@ async function renameComponent(confirmation: string) {
   }
 }
 
-async function deleteComponent(confirmation: string) {
+async function deleteComponent() {
   const target = deleting.value;
   if (!target || changing.value) return;
   const { org, type, fullName } = target;
   changing.value = true;
   log('FETCH', fullName, type, 'Delete process started. Please wait…');
   try {
-    const result = await api(`${orgPath(org)}/editor/delete`, { method: 'POST', body: JSON.stringify({ type, fullName, confirmation }) });
+    const result = await api(`${orgPath(org)}/editor/delete`, { method: 'POST', body: JSON.stringify({ type, fullName }) });
     refreshList(org, type);
     forget(target);
     deleting.value = undefined;
@@ -376,7 +376,6 @@ async function addFile(type: string, fullName: string, kind: string) {
   <ConfirmDialog
     v-if="renaming"
     :title="`Rename ${renaming.fullName}`"
-    :phrase="`RENAME ${renaming.fullName}`"
     :description="`Salesforce has no true rename for this metadata type. This deploys the new name as a new component, then deletes ${renaming.fullName} from ${renaming.org}. Anything referencing the old name elsewhere in the org will break.`"
     confirm-label="Rename"
     :busy="changing"
@@ -386,14 +385,13 @@ async function addFile(type: string, fullName: string, kind: string) {
   >
     <div class="field">
       <label for="rename-name">New name</label>
-      <InputText id="rename-name" v-model="newName" class="mono" spellcheck="false" :disabled="changing" />
+      <InputText id="rename-name" v-model="newName" autofocus class="mono" spellcheck="false" :disabled="changing" />
     </div>
   </ConfirmDialog>
 
   <ConfirmDialog
     v-if="deleting"
     :title="`Delete ${deleting.fullName}`"
-    :phrase="`DELETE ${deleting.fullName}`"
     :description="`This permanently deletes ${deleting.fullName} from ${deleting.org} via a destructive-changes deployment. Consider a backup first.`"
     confirm-label="Delete"
     :busy="changing"

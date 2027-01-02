@@ -373,7 +373,7 @@ export async function editorRoutes(app: FastifyInstance) {
     },
   );
 
-  app.post<{ Params: { org: string }; Body: { type: string; fullName: string; newFullName: string; confirmation: string } }>(
+  app.post<{ Params: { org: string }; Body: { type: string; fullName: string; newFullName: string } }>(
     '/api/orgs/:org/editor/rename',
     async (req) => {
       const org = safeOrg(req.params.org);
@@ -381,8 +381,6 @@ export async function editorRoutes(app: FastifyInstance) {
       const oldName = safeComponentName(type, req.body.fullName);
       const newName = safeNewComponentName(type, req.body.newFullName);
       if (oldName === newName) throw new Error('New name must be different');
-      const phrase = `RENAME ${oldName}`;
-      if (req.body.confirmation !== phrase) throw new Error(`Confirmation must exactly match: ${phrase}`);
       if (await componentExists(org, type, newName)) throw new Error(`${newName} already exists in ${org}`);
 
       const oldBase = componentBaseDir(org, type, oldName);
@@ -404,14 +402,12 @@ export async function editorRoutes(app: FastifyInstance) {
     },
   );
 
-  app.post<{ Params: { org: string }; Body: { type: string; fullName: string; confirmation: string } }>(
+  app.post<{ Params: { org: string }; Body: { type: string; fullName: string } }>(
     '/api/orgs/:org/editor/delete',
     async (req) => {
       const org = safeOrg(req.params.org);
       const type = safeEditorType(req.body.type);
       const fullName = safeComponentName(type, req.body.fullName);
-      const phrase = `DELETE ${fullName}`;
-      if (req.body.confirmation !== phrase) throw new Error(`Confirmation must exactly match: ${phrase}`);
       const result = await destructiveDeploy(org, type, fullName);
       await rm(componentBaseDir(org, type, fullName), { recursive: true, force: true }).catch(() => {});
       invalidateComponents(org, type);

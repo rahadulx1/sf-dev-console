@@ -434,10 +434,10 @@ All button styles are 4 px radius, 14 px medium text, inline-flex, centered, wit
 ### Destructive confirmation
 
 - Explain the effect and scope in plain language.
-- For irreversible or high-impact operations, require typing an exact phrase that contains the action and target.
-- Keep the final red button disabled until the phrase matches.
+- For irreversible or high-impact operations, ask with a dialog that names the action and target. Do not require typing a phrase.
+- Cancel holds the focus, so Enter alone changes nothing.
 - Prevent accidental dialog dismissal while the destructive request is in flight.
-- UI confirmation is a deliberate speed bump, not the authorization/security boundary; validate again in the backend.
+- UI confirmation is a deliberate speed bump, not the authorization/security boundary.
 
 ### Toasts
 

@@ -44,15 +44,11 @@ test('delete records needs confirmation', async ({ page, app }) => {
   await page.getByRole('button', { name: 'Delete selected' }).click();
 
   const dialog = page.getByRole('dialog');
-  const confirm = dialog.getByRole('button', { name: 'Delete records' });
-  await expect(confirm).toBeDisabled();
-  await dialog.getByRole('textbox').fill('DELETE 1 RECORDS');
-  await expect(confirm).toBeDisabled();
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
   expect(await app.callsTo('data delete record')).toHaveLength(0);
 
   await app.delay({ 'data delete record': 500 });
-  await dialog.getByRole('textbox').fill('DELETE 1 RECORDS FROM Account');
-  await confirm.dblclick();
+  await dialog.getByRole('button', { name: 'Delete records' }).dblclick();
 
   await expect(page.getByText('1 record(s) deleted')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'DevOnly Account One' })).toHaveCount(0);
